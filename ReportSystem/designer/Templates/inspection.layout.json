@@ -1,0 +1,49 @@
+{
+  "meta": { "id": "tpl_inspection", "name": "検査結果報告書", "version": "1.0.0", "schemaVersion": "2.0" },
+  "page": { "units": "mm", "size": "A4", "orientation": "portrait", "margin": { "top": 15, "left": 15, "right": 15, "bottom": 15 }, "headerHeight": 45, "footerHeight": 15 },
+  "fonts": [{ "name": "Default", "family": "IPAGothic", "size": 10 }],
+  "assets": [], "formulas": [],
+  "cells": [
+    { "id": "h_title",     "section": "Header", "x": 0,   "y": 0,  "width": 180, "height": 12, "text": "検査結果報告書", "font": { "size": 18, "bold": true }, "align": { "horizontal": "center", "vertical": "middle" }, "color": "#1C4E79" },
+    { "id": "h_lab",       "section": "Header", "x": 0,   "y": 14, "width": 80,  "height": 6,  "binding": "@{検査機関名}", "font": { "size": 10 } },
+    { "id": "h_date_lbl",  "section": "Header", "x": 130, "y": 14, "width": 25,  "height": 6,  "text": "報告日",    "font": { "size": 9 }, "align": { "horizontal": "right" } },
+    { "id": "h_date",      "section": "Header", "x": 156, "y": 14, "width": 24,  "height": 6,  "formula": "FORMATDATE(TODAY(), 'yyyy/MM/dd')", "font": { "size": 9 } },
+    { "id": "h_pt_lbl",    "section": "Header", "x": 0,   "y": 22, "width": 20,  "height": 6,  "text": "患者氏名",  "font": { "size": 9 }, "color": "#888888" },
+    { "id": "h_pt_name",   "section": "Header", "x": 22,  "y": 22, "width": 60,  "height": 6,  "binding": "@{患者氏名}", "font": { "size": 11, "bold": true } },
+    { "id": "h_pt_id_lbl", "section": "Header", "x": 85,  "y": 22, "width": 20,  "height": 6,  "text": "患者ID",   "font": { "size": 9 }, "color": "#888888" },
+    { "id": "h_pt_id",     "section": "Header", "x": 107, "y": 22, "width": 35,  "height": 6,  "binding": "@{患者ID}", "font": { "size": 10 } },
+    { "id": "h_doc_lbl",   "section": "Header", "x": 0,   "y": 30, "width": 20,  "height": 6,  "text": "依頼医師",  "font": { "size": 9 }, "color": "#888888" },
+    { "id": "h_doctor",    "section": "Header", "x": 22,  "y": 30, "width": 60,  "height": 6,  "binding": "@{依頼医師}", "font": { "size": 10 } },
+    { "id": "f_page",      "section": "Footer", "x": 0,   "y": 3,  "width": 180, "height": 6,  "text": "- ページ -", "font": { "size": 8 }, "color": "#888888", "align": { "horizontal": "center" } }
+  ],
+  "repeaters": [
+    {
+      "id": "rep_tests",
+      "dataSource": "検査項目",
+      "area": { "x": 0, "y": 0, "width": 180 },
+      "rowHeight": { "mode": "fixed", "value": 8 },
+      "zebraColor": "#F7F9FC",
+      "columnHeader": {
+        "height": 8,
+        "backgroundColor": "#1C4E79",
+        "color": "#FFFFFF",
+        "fontSize": 9,
+        "cells": [
+          { "id": "h_item",     "offsetX": 0,   "width": 60, "text": "検査項目" },
+          { "id": "h_result",   "offsetX": 60,  "width": 30, "text": "結果値",  "align": { "horizontal": "right" } },
+          { "id": "h_unit",     "offsetX": 90,  "width": 20, "text": "単位" },
+          { "id": "h_ref",      "offsetX": 110, "width": 40, "text": "基準値" },
+          { "id": "h_judge",    "offsetX": 150, "width": 30, "text": "判定", "align": { "horizontal": "center" } }
+        ]
+      },
+      "columns": [
+        { "id": "c_item",   "offsetX": 0,   "width": 60, "binding": "検査項目名",  "fontSize": 9 },
+        { "id": "c_result", "offsetX": 60,  "width": 30, "binding": "結果値",      "fontSize": 10, "align": { "horizontal": "right" } },
+        { "id": "c_unit",   "offsetX": 90,  "width": 20, "binding": "単位",        "fontSize": 9,  "color": "#666666" },
+        { "id": "c_ref",    "offsetX": 110, "width": 40, "binding": "基準値範囲",  "fontSize": 9,  "color": "#444444" },
+        { "id": "c_judge",  "offsetX": 150, "width": 30, "binding": "判定",        "fontSize": 10, "align": { "horizontal": "center" } }
+      ]
+    }
+  ],
+  "elements": []
+}

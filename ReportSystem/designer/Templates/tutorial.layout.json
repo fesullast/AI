@@ -1,0 +1,52 @@
+{
+  "meta": { "id": "tpl_tutorial", "name": "チュートリアル（はじめてのレイアウト作成）", "version": "1.0.0", "schemaVersion": "2.0", "description": "各セルのツールチップに解説付き。binding/formula/formatの基本と明細(Repeater)の作り方を学べます。" },
+  "page": { "units": "mm", "size": "A4", "orientation": "portrait", "margin": { "top": 15, "left": 15, "right": 15, "bottom": 15 }, "headerHeight": 0, "footerHeight": 15 },
+  "fonts": [{ "name": "Default", "family": "IPAGothic", "size": 10 }],
+  "assets": [], "formulas": [],
+  "cells": [
+    { "id": "c_title", "section": "Body", "x": 0, "y": 0, "width": 180, "height": 12, "text": "チュートリアル帳票", "font": { "size": 18, "bold": true }, "align": { "horizontal": "center" },
+      "tooltip": "**固定テキストのセル**\nText欄に文字を直接入力すると、常にこの文字がそのまま印刷されます。タイトルや見出しに使います。" },
+
+    { "id": "c_binding_lbl", "section": "Body", "x": 0, "y": 20, "width": 40, "height": 7, "text": "① データ差し込み:" },
+    { "id": "c_binding", "section": "Body", "x": 40, "y": 20, "width": 60, "height": 7, "binding": "@{顧客名}",
+      "tooltip": "**Binding（データ差し込み）**\n`@{フィールド名}` と書くと、出力時に渡したデータ（CSV列名やAPIのフィールド名）の値に置き換わります。\n例: `@{顧客名}` → データの「顧客名」列の値を表示。" },
+
+    { "id": "c_formula_lbl", "section": "Body", "x": 0, "y": 32, "width": 40, "height": 7, "text": "② 計算式:" },
+    { "id": "c_formula", "section": "Body", "x": 40, "y": 32, "width": 60, "height": 7, "formula": "FORMATDATE(TODAY(), 'yyyy年MM月dd日')",
+      "tooltip": "**Formula（計算式）**\nFormula欄に式を書くと、印刷時に計算した結果を表示します。\n`TODAY()`＝当日の日付、`FORMATDATE(日付, 書式)`＝日付を指定書式の文字列に変換、といった関数が使えます。\n右パネルの「関数リファレンス」ボタンで一覧・検索できます。" },
+
+    { "id": "c_format_lbl", "section": "Body", "x": 0, "y": 44, "width": 40, "height": 7, "text": "③ 数値の書式:" },
+    { "id": "c_format", "section": "Body", "x": 40, "y": 44, "width": 60, "height": 7, "binding": "@{金額}", "format": "#,##0", "align": { "horizontal": "right" },
+      "tooltip": "**Format（表示書式）**\nFormat欄に `#,##0` と指定すると、数値に3桁区切りのカンマが自動で付きます（例: 1234567 → 1,234,567）。日付・パーセント等も同様に書式指定できます。" },
+
+    { "id": "c_calcmaster_lbl", "section": "Body", "x": 0, "y": 56, "width": 100, "height": 7, "text": "④ よく使う計算式は「計算マスタ」に登録して #{計算マスタID} で再利用できます（右パネルの「計M」ボタン）。", "font": { "size": 9 }, "color": "#64748b" },
+
+    { "id": "c_detail_lbl", "section": "Body", "x": 0, "y": 70, "width": 100, "height": 7, "text": "⑤ 明細（複数行のデータ）:" }
+  ],
+  "repeaters": [
+    {
+      "id": "rep_detail",
+      "dataSource": "items",
+      "section": "Body",
+      "area": { "x": 0, "y": 78, "width": 180 },
+      "rowHeight": { "mode": "fixed", "value": 8 },
+      "columnHeader": {
+        "height": 8,
+        "repeatOnPageBreak": true,
+        "backgroundColor": "#1C4E79",
+        "color": "#FFFFFF",
+        "cells": [
+          { "id": "rh_name",  "offsetX": 0,   "width": 100, "text": "商品名" },
+          { "id": "rh_price", "offsetX": 100, "width": 40,  "text": "単価", "align": { "horizontal": "right" } },
+          { "id": "rh_qty",   "offsetX": 140, "width": 40,  "text": "数量", "align": { "horizontal": "right" } }
+        ]
+      },
+      "columns": [
+        { "id": "rc_name",  "offsetX": 0,   "width": 100, "binding": "@{商品名}" },
+        { "id": "rc_price", "offsetX": 100, "width": 40,  "binding": "@{単価}", "format": "#,##0", "align": { "horizontal": "right" } },
+        { "id": "rc_qty",   "offsetX": 140, "width": 40,  "binding": "@{数量}", "align": { "horizontal": "right" } }
+      ]
+    }
+  ],
+  "elements": []
+}

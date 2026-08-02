@@ -1,0 +1,58 @@
+{
+  "meta": { "id": "tpl_delivery", "name": "納品書", "version": "1.0.0", "schemaVersion": "2.0", "description": "明細付き納品書テンプレート（A4縦）" },
+  "page": { "units": "mm", "size": "A4", "orientation": "portrait", "margin": { "top": 15, "left": 15, "right": 15, "bottom": 15 }, "headerHeight": 40, "footerHeight": 20 },
+  "fonts": [{ "name": "Default", "family": "IPAGothic", "size": 10 }],
+  "assets": [], "formulas": [],
+  "cells": [
+    { "id": "h_title",       "section": "Header", "x": 0,   "y": 0,   "width": 180, "height": 12, "text": "納　品　書", "font": { "size": 18, "bold": true }, "align": { "horizontal": "center", "vertical": "middle" } },
+    { "id": "h_no_lbl",      "section": "Header", "x": 120, "y": 14,  "width": 25,  "height": 6,  "text": "納品書No.", "font": { "size": 9 }, "align": { "horizontal": "right" } },
+    { "id": "h_no",          "section": "Header", "x": 145, "y": 14,  "width": 35,  "height": 6,  "binding": "@{納品書番号}", "font": { "size": 9 } },
+    { "id": "h_date_lbl",    "section": "Header", "x": 120, "y": 21,  "width": 25,  "height": 6,  "text": "納品日", "font": { "size": 9 }, "align": { "horizontal": "right" } },
+    { "id": "h_date",        "section": "Header", "x": 145, "y": 21,  "width": 35,  "height": 6,  "binding": "@{納品日}", "font": { "size": 9 } },
+    { "id": "h_customer",    "section": "Header", "x": 0,   "y": 14,  "width": 80,  "height": 8,  "binding": "@{得意先名}", "font": { "size": 12 }, "align": { "vertical": "bottom" }, "border": { "bottom": { "width": 0.5, "color": "#000000", "style": "solid" } } },
+    { "id": "h_sama",        "section": "Header", "x": 80,  "y": 18,  "width": 8,   "height": 4,  "text": "御中", "font": { "size": 11 } },
+    { "id": "h_order_lbl",   "section": "Header", "x": 0,   "y": 25,  "width": 25,  "height": 6,  "text": "ご注文番号", "font": { "size": 9 } },
+    { "id": "h_order",       "section": "Header", "x": 25,  "y": 25,  "width": 60,  "height": 6,  "binding": "@{注文番号}", "font": { "size": 9 }, "border": { "bottom": { "width": 0.3, "color": "#000000", "style": "solid" } } },
+    { "id": "b_subtotal_lbl","section": "Body",   "x": 110, "y": 2,   "width": 40,  "height": 7,  "text": "小計", "align": { "horizontal": "right" } },
+    { "id": "b_subtotal",    "section": "Body",   "x": 150, "y": 2,   "width": 30,  "height": 7,  "binding": "@{小計}", "format": "#,##0", "align": { "horizontal": "right" }, "border": { "bottom": { "width": 0.5, "color": "#000000", "style": "solid" } } },
+    { "id": "b_tax_lbl",     "section": "Body",   "x": 110, "y": 10,  "width": 40,  "height": 7,  "text": "消費税（10%）", "align": { "horizontal": "right" }, "font": { "size": 9 } },
+    { "id": "b_tax",         "section": "Body",   "x": 150, "y": 10,  "width": 30,  "height": 7,  "binding": "@{消費税}", "format": "#,##0", "align": { "horizontal": "right" }, "font": { "size": 9 } },
+    { "id": "b_total_lbl",   "section": "Body",   "x": 110, "y": 18,  "width": 40,  "height": 8,  "text": "合計", "font": { "bold": true }, "align": { "horizontal": "right", "vertical": "middle" }, "border": { "top": { "width": 1, "color": "#000000", "style": "solid" } } },
+    { "id": "b_total",       "section": "Body",   "x": 150, "y": 18,  "width": 30,  "height": 8,  "binding": "@{合計金額}", "format": "#,##0", "font": { "bold": true }, "align": { "horizontal": "right", "vertical": "middle" }, "border": { "top": { "width": 1, "color": "#000000", "style": "solid" } } },
+    { "id": "f_company",     "section": "Footer", "x": 90,  "y": 2,   "width": 90,  "height": 7,  "binding": "@{会社名}", "align": { "horizontal": "right" } },
+    { "id": "f_tel",         "section": "Footer", "x": 90,  "y": 10,  "width": 90,  "height": 6,  "binding": "@{電話番号}", "align": { "horizontal": "right" }, "font": { "size": 9 } },
+    { "id": "f_page",        "section": "Footer", "x": 0,   "y": 10,  "width": 90,  "height": 6,  "formula": "CONCAT(PAGE(), ' / ', PAGES(), ' ページ')", "font": { "size": 9 } }
+  ],
+  "repeaters": [
+    {
+      "id": "r_items",
+      "dataSource": "items",
+      "section": "Body",
+      "area": { "x": 0, "y": 28, "width": 180 },
+      "rowHeight": { "mode": "fixed", "value": 8 },
+      "columnHeader": {
+        "height": 8,
+        "repeatOnPageBreak": true,
+        "backgroundColor": "#E8F0FE",
+        "cells": [
+          { "id": "rh_no",    "offsetX": 0,   "width": 12,  "text": "No.",   "align": { "horizontal": "center" } },
+          { "id": "rh_name",  "offsetX": 12,  "width": 80,  "text": "品名" },
+          { "id": "rh_qty",   "offsetX": 92,  "width": 20,  "text": "数量",  "align": { "horizontal": "center" } },
+          { "id": "rh_unit",  "offsetX": 112, "width": 20,  "text": "単位",  "align": { "horizontal": "center" } },
+          { "id": "rh_price", "offsetX": 132, "width": 24,  "text": "単価",  "align": { "horizontal": "right" } },
+          { "id": "rh_amt",   "offsetX": 156, "width": 24,  "text": "金額",  "align": { "horizontal": "right" } }
+        ]
+      },
+      "columns": [
+        { "id": "rc_no",    "offsetX": 0,   "width": 12,  "binding": "@{行番号}", "align": { "horizontal": "center" }, "border": { "bottom": { "width": 0.3, "color": "#CCCCCC", "style": "solid" } } },
+        { "id": "rc_name",  "offsetX": 12,  "width": 80,  "binding": "@{品名}", "border": { "bottom": { "width": 0.3, "color": "#CCCCCC", "style": "solid" } } },
+        { "id": "rc_qty",   "offsetX": 92,  "width": 20,  "binding": "@{数量}", "format": "#,##0", "align": { "horizontal": "right" }, "border": { "bottom": { "width": 0.3, "color": "#CCCCCC", "style": "solid" } } },
+        { "id": "rc_unit",  "offsetX": 112, "width": 20,  "binding": "@{単位}", "align": { "horizontal": "center" }, "border": { "bottom": { "width": 0.3, "color": "#CCCCCC", "style": "solid" } } },
+        { "id": "rc_price", "offsetX": 132, "width": 24,  "binding": "@{単価}", "format": "#,##0", "align": { "horizontal": "right" }, "border": { "bottom": { "width": 0.3, "color": "#CCCCCC", "style": "solid" } } },
+        { "id": "rc_amt",   "offsetX": 156, "width": 24,  "binding": "@{金額}", "format": "#,##0", "align": { "horizontal": "right" }, "border": { "bottom": { "width": 0.3, "color": "#CCCCCC", "style": "solid" } } }
+      ],
+      "outerBorder": { "top": { "width": 1, "color": "#000000", "style": "solid" }, "bottom": { "width": 1, "color": "#000000", "style": "solid" }, "left": { "width": 1, "color": "#000000", "style": "solid" }, "right": { "width": 1, "color": "#000000", "style": "solid" } }
+    }
+  ],
+  "elements": []
+}

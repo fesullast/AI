@@ -1,0 +1,1310 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ReportSystem.Api</name>
+    </assembly>
+    <members>
+        <member name="T:ReportSystem.Api.Common.ApiVersionPrefixConvention">
+            <summary>
+            APIバージョニング。"api/" で始まる全コントローラーのルートに "v1/" を挿入し、
+            各コントローラーの [Route] 属性を個別に書き換えずに /api/v1/... へ統一します。
+            将来 v2 を追加する場合は、新コントローラーに明示的に [Route("api/v2/...")] を付与してください
+            （本コンベンションは "v" 付きセグメントを既に含むテンプレートには適用しません）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.DeprecatedEndpointCallCounter">
+            <summary>
+            項目: 廃止予定エンドポイントの実際の呼び出し頻度を計測し、削除タイミングの判断材料にする。
+            プロセス内メモリのみで保持する（再起動でリセットされる、直近の稼働状況を見るための簡易カウンタ）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.DeprecatedAttribute">
+            <summary>
+            廃止予定エンドポイントに付与し、Deprecation / Sunset / Link ヘッダーを自動付与します。
+            sunset には RFC 8594 形式 (IMF-fixdate相当の "yyyy-MM-dd" でも可) の廃止予定日を指定します。
+            項目: 併せて実際の呼び出し頻度をDeprecatedEndpointCallCounterへ記録し、削除タイミングの
+            判断材料（本当に誰も呼んでいないか、まだ利用中か）を可視化する。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.PagedResult`1">
+            <summary>
+            全リストAPIで共通のページネーション結果envelope。
+            items（このページの要素）に加え、limit/offset/totalCount/hasMore を常に含めます。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.Pagination">
+            <summary>limit/offset の取り扱いを統一するためのヘルパー（負値・過大値のガード等）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.ProblemTypes">
+            <summary>
+            全APIエラーレスポンスをRFC 7807 (Problem Details) 形式に統一するための共通処理。
+            traceId（X-Request-Id）を全ProblemDetailsに付与してトレースを容易にします。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.ProblemDetailsExtensions">
+            <summary>コントローラーから RFC7807 準拠のレスポンスを簡潔に生成するための拡張メソッド。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Common.ProblemDetailsExtensions.OptimisticLockProblem(Microsoft.AspNetCore.Mvc.ControllerBase,System.String,System.Int32)">
+            <summary>楽観的ロック競合時、現在バージョンとリトライ手順を含めたガイダンス付きProblemDetailsを返します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.ProblemDetailsExceptionHandler">
+            <summary>
+            未処理例外を捕捉し、RFC7807形式のレスポンスへ変換するハンドラー（ASP.NET Core 8 の IExceptionHandler）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.RequestIdMiddleware">
+            <summary>
+            全リクエストに一意なリクエストIDを付与し、レスポンスヘッダー(X-Request-Id)で返却します。
+            クライアントが X-Request-Id を指定した場合はそれを尊重し、サーバー側ログ・ProblemDetails の traceId と
+            紐付けてエンドツーエンドのトレースを容易にします。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.SecurityAuditAuthorizationHandler">
+            <summary>
+            項目: ログイン失敗・MFA操作に加え、権限拒否（403 Forbidden）もセキュリティ関連ログとして
+            Category="security"で記録する。既定のAuthorizationMiddlewareResultHandlerへ処理を委譲した上で
+            認可失敗時のみ追加でログ記録する（成功時のオーバーヘッドは既定実装と変わらない）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Common.UtcDateTimeOffsetConverter">
+            <summary>
+            タイムゾーン処理の統一。全APIレスポンスで DateTimeOffset を UTC基準の
+            ISO8601 ("yyyy-MM-ddTHH:mm:ss.fffffffZ") で明示的に表現します。
+            ローカルタイムゾーン付きの値が紛れても、シリアライズ前に必ずUTCへ変換します。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.AgentController">
+            <summary>
+            端末エージェント専用 API。
+            ジョブ取得・ステータス報告・PDF アップロード・ハートビートを提供します。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.ApiUsageController">
+            <summary>APIの使用量分析。クライアント別呼び出し頻度・エンドポイント別統計を参照します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.AuthController.Refresh(ReportSystem.Api.Controllers.RefreshRequest)">
+            <summary>リフレッシュトークンによるアクセストークン再発行（ローテーション方式）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.AuthController.LogoutAll">
+            <summary>現在のクライアントの全セッション（他デバイス含む）を強制的に失効させます。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.BatchController">
+            <summary>
+            バッチAPI。複数のAPI操作（method+path+body の組）を1リクエストでまとめて実行します。
+            各操作は本リクエストの認証情報（Authorizationヘッダー）を引き継いで、内部的にループバックHTTP呼び出しとして
+            実行されます（既存エンドポイントの実装を変更せずに再利用するための方式）。
+            1操作の失敗は他の操作の実行を妨げません（部分成功可）。最大50操作/リクエスト。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.ComplianceController">
+            <summary>
+            コンプライアンスチェック機能のAPI。
+            レイアウト設計時チェック（インボイス制度/税率表示/マイナンバー/業界別必須項目/NGワード）・
+            ジョブ実行時チェック（電帳法/改ざん防止）・チェック結果証跡・監査エクスポート・
+            テンプレート認定ワークフロー・規制対応バージョン管理・保存義務期間算出を扱う。
+            マスタ（industryRuleSet/companyInfoRule/complianceChecklist/ngWordList）自体のCRUDはMastersControllerで行う。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.CheckLayout(System.String,System.String,System.String)">
+            <summary>
+            指定レイアウトに対するコンプライアンスチェックを一括実行します。
+            industry未指定時は業界別必須項目チェック(923)をスキップします。結果はとして証跡ログに記録します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.CheckJob(System.String)">
+            <summary>指定ジョブに対する実行時コンプライアンスチェック（電帳法・改ざん防止）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.ValidateJan(System.String)">
+            <summary>JANコード（8/13桁）のチェックデジット検証。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.ValidateGtin(System.String)">
+            <summary>GTIN（8/12/13/14桁）のチェックデジット検証。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.CheckCompanyInfo(System.Collections.Generic.Dictionary{System.String,System.Object},System.String)">
+            <summary>会社情報必須項目チェック。companyInfoは任意のキー値マップ（登記番号等）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.ResolveRetention(System.String)">
+            <summary>指定ジョブに適用される法定保存年数・期限を解決します（LegalRetentionRulesの薄いラッパー）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.RetentionPreview(System.String)">
+            <summary>帳票種別単独からの保存期間概算プレビュー（ジョブ未投入時）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.AuditTrail(System.String,System.String,System.Int32,System.Int32)">
+            <summary>コンプライアンスチェック証跡ログの検索。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.ExportAuditTrailCsv(System.String,System.String)">
+            <summary>コンプライアンスチェック証跡のCSVエクスポート（外部監査人向け）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.ListCertifications">
+            <summary>認定状況一覧を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.GetCertification(System.String,System.String)">
+            <summary>指定レイアウト/業界の認定状況を取得します（未登録時はDraftとして新規作成）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.SubmitCertification(System.String,System.String)">
+            <summary>Draft状態の認定をレビュー申請（PendingReview）に遷移します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.DecideCertification(System.String,System.String,ReportSystem.Api.Controllers.CertificationDecisionRequest)">
+            <summary>PendingReview状態の認定を承認/却下します（管理者のみ）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.AppendRegulationVersion(System.String,ReportSystem.Api.Controllers.RegulationVersionAppendRequest)">
+            <summary>規制ルールセット（マスタdefinition）のスナップショットを履歴に追記します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ComplianceController.GetRegulationVersionHistory(System.String)">
+            <summary>規制ルールセットのバージョン履歴を取得します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.ConfigController">
+            <summary>
+            /api/config — 設定エクスポート/インポート（環境移行用）。
+            レイアウト + マスタを ZIP にまとめてエクスポートし、別環境にインポートします。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ConfigController.Export">
+            <summary>全レイアウト + 連携システム定義を ZIP でエクスポートします。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ConfigController.Import(System.Boolean)">
+            <summary>
+            ZIP をインポートします。
+            既存レイアウトと重複する場合は上書きします（force=true）かスキップします（force=false）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.CostController">
+            <summary>
+            印刷コスト計算・部門別集計・予算アラート・テナント課金・
+            コスト最適化提案・異常検知・請求書PDF生成等のAPI。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.GetRates">
+            <summary>用紙/インク/電力の単価マスタ設定を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.UpdateRates(ReportSystem.Core.Cost.CostRateSettings)">
+            <summary>用紙/インク/電力の単価マスタ設定を更新します（管理者のみ）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.GetRateHistory">
+            <summary>項目: 単価マスタ設定の変更履歴（変更前後の値・変更者・日時）を新しい順に返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.CompareRateHistory(System.Int32)">
+            <summary>
+            項目: 指定した過去の単価スナップショット（historyIndex、0=最新の変更）で、直近30日間のジョブの
+            部門別コストを再計算し、現在の単価での計算結果と並べて比較できるようにします。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.GetJobCost(System.String)">
+            <summary>指定ジョブの概算コストを算出します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.Estimate(ReportSystem.Api.Controllers.CostEstimateRequest)">
+            <summary>ジョブ投入前の事前コスト見積もりAPI。JobRecordを生成しません。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ByDepartment">
+            <summary>部門/コストセンター別のコスト集計レポート。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ByLayout">
+            <summary>帳票種別（LayoutId）別のコスト比較レポート。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.MonthlyTrend(System.Int32)">
+            <summary>月次コストトレンド（直近monthsか月、既定12）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.YearlyTrend(System.Int32)">
+            <summary>年次コストトレンド（直近yearsか年、既定3）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ExportCsv">
+            <summary>課金履歴（ジョブ単位の概算コスト一覧）のCSVエクスポート。経理システム連携用。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ListBudgets">
+            <summary>部門予算一覧を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.UpsertBudget(ReportSystem.Core.Cost.DepartmentBudget)">
+            <summary>部門予算を登録/更新します（管理者のみ）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.BudgetAlerts">
+            <summary>当月の予算超過/警告アラート一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.OptimizationSuggestions">
+            <summary>カラー→モノクロ切替等によるコスト削減提案一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.PaperlessSuggestions">
+            <summary>
+            PDF出力（ペーパーレス）化による削減提案一覧。物理印刷を止めPDF配布に切り替えた場合、
+            用紙・インク・電力コスト全額が削減見込みとなる（削減額=各ジョブの印刷コスト全額）。
+            モノクロ切替と異なり出力先運用の変更を伴うため、適用APIは持たず情報提示のみ。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.PaperlessSavings">
+            <summary>
+            PDF出力済（＝物理印刷しなかった）帳票について、印刷しなかったことで実際に削減できたコストの実績。
+            summary（合計: 件数・ページ数・削減額・削減CO2）と detail（ジョブ別明細、削減額降順）を返す。
+            出力ステップ(pdf成功/printer未実施)から判定するため、出力履歴が記録済みのジョブが対象。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ApplyOptimizationSuggestion(System.String)">
+            <summary>
+            コスト最適化提案（モノクロ切替）をワンクリックで実際のジョブ設定へ反映します。
+            現状の提案ロジックはIsColor=falseへの切替のみのため、対象ジョブのIsColorをfalseに更新します。
+            既に出力済み(Succeeded等)のジョブに適用しても再出力はされず、次回の再出力・参照時の設定変更として記録されます。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.Anomalies(System.Double)">
+            <summary>通常より高額なジョブの異常検知（同一帳票種別内のZスコア外れ値）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.CarbonFootprint(System.Int32)">
+            <summary>
+            期間内（直近days日、既定30）の印刷によるCO2排出量概算（合計グラム）。
+            項目: CO2削減目標値（月間目標kg）が設定されている場合、期間を30日換算した際の達成率も返す。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.GetCarbonTarget">
+            <summary>項目: CO2削減目標値（月間、kg）を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.SetCarbonTarget(ReportSystem.Api.Controllers.SetCarbonTargetRequest)">
+            <summary>項目: CO2削減目標値（月間、kg）を設定します（管理者のみ）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.PendingApprovals">
+            <summary>コスト承認待ちのジョブ一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.GetApprovalPolicy">
+            <summary>コスト承認ポリシー（閾値）を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.UpdateApprovalPolicy(ReportSystem.Core.Cost.CostApprovalPolicy)">
+            <summary>コスト承認ポリシーを更新します（管理者のみ）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.DecideApproval(System.String,ReportSystem.Api.Controllers.CostApprovalDecisionRequest)">
+            <summary>高額ジョブのコスト承認/却下を確定します（承認権限）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ListPrinterProfiles">
+            <summary>プリンタ機種別コスト効率プロファイル一覧を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.UpsertPrinterProfile(ReportSystem.Core.Cost.PrinterCostProfile)">
+            <summary>プリンタ機種別コスト効率プロファイルを登録/更新します（管理者のみ）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ComparePrinterProfiles">
+            <summary>プリンタ機種別コスト効率比較・最適機種推薦。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ListAllocationRules">
+            <summary>共有プリンタのコスト配分ルール一覧を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.UpsertAllocationRule(ReportSystem.Core.Cost.CostAllocationRule)">
+            <summary>共有プリンタのコスト配分ルールを登録/更新します（管理者のみ）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.Allocate(System.String,ReportSystem.Api.Controllers.AllocateRequest)">
+            <summary>指定プリンタの総コストを配分ルールに基づき部門別に分配します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.GetSupplies">
+            <summary>消耗品在庫設定を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.UpdateSupplies(ReportSystem.Core.Cost.SupplyInventorySettings)">
+            <summary>消耗品在庫設定を更新します（管理者のみ）。実際の在庫数は外部システムが真実の源であり、
+            本APIは手動入力/将来の外部連携用のプレースホルダです。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ReorderSuggestions(System.Int32)">
+            <summary>直近periodDays日間の消費ペースに基づく発注提案。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.WasteSummary">
+            <summary>用紙廃棄率（ミスプリント等のロス）の集計。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.WasteByReason">
+            <summary>廃棄理由別の件数集計。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.MarkWaste(System.String,ReportSystem.Api.Controllers.MarkWasteRequest)">
+            <summary>指定ジョブを廃棄（ミスプリント等のロス）として記録します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ListTenantPlans">
+            <summary>テナント課金プラン一覧を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.UpsertTenantPlan(ReportSystem.Core.Cost.TenantBillingPlan)">
+            <summary>テナント課金プランを登録/更新します（管理者のみ。実決済は実行しません）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.GetTenantBilling(System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset})">
+            <summary>指定テナントの当月（または指定期間）の課金計算結果を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.GetTenantInvoice(System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset})">
+            <summary>テナント課金の請求書PDFを自動生成して返します（実際の決済は行いません）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ListInvoiceHistory">
+            <summary>過去に生成した請求書の一覧（テナント横断、生成日時降順）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.ListDashboards">
+            <summary>保存済みのカスタムコストダッシュボード構成一覧（自分が作成したもの）を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.SaveDashboard(ReportSystem.Api.Controllers.CustomCostDashboard)">
+            <summary>カスタムコストダッシュボード構成（表示するウィジェット種別の並び）を保存します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostController.DeleteDashboard(System.String)">
+            <summary>カスタムコストダッシュボード構成を削除します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.CarbonTargetStore">
+            <summary>項目: CO2削減目標値（月間、kg）の保持ストア。未設定時はnull（達成率は計算しない）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.CustomCostDashboard">
+            <summary>保存済みカスタムコストダッシュボード構成1件。</summary>
+        </member>
+        <member name="P:ReportSystem.Api.Controllers.CustomCostDashboard.WidgetIds">
+            <summary>表示するウィジェット種別ID群（例: "by-department", "monthly-trend", "anomalies"等）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.CustomCostDashboardStore">
+            <summary>カスタムコストダッシュボード構成の保存・参照を担うインメモリストア（開発・試験用）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.InvoiceHistoryEntry">
+            <summary>生成した請求書の履歴（テナントID/期間/生成日時）。PDFバイト列自体は保持せず、
+            再ダウンロード時は同一tenantId/periodで決定的に再生成する（メモリ節約のため）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.InvoiceHistoryEntry.#ctor(System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.DateTimeOffset)">
+            <summary>生成した請求書の履歴（テナントID/期間/生成日時）。PDFバイト列自体は保持せず、
+            再ダウンロード時は同一tenantId/periodで決定的に再生成する（メモリ節約のため）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.InvoiceHistoryStore">
+            <summary>請求書生成履歴の保持ストア。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.CostRateHistoryEntry">
+            <summary>項目: 単価マスタ設定（CostRateSettings）の変更履歴1件分。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.CostRateHistoryEntry.#ctor(ReportSystem.Core.Cost.CostRateSettings,ReportSystem.Core.Cost.CostRateSettings,System.String,System.DateTimeOffset)">
+            <summary>項目: 単価マスタ設定（CostRateSettings）の変更履歴1件分。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.CostRateHistoryStore">
+            <summary>単価マスタ設定の変更履歴の保持ストア。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.CostRateSettingsStore">
+            <summary>単価マスタ設定（CostRateSettings）の保持ストア（管理者が画面から更新可能）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.CostApprovalPolicyStore">
+            <summary>コスト承認ポリシー（CostApprovalPolicy）の保持ストア。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.SupplyInventoryStore">
+            <summary>消耗品在庫設定（SupplyInventorySettings）の保持ストア。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.PrinterCostProfileStore">
+            <summary>プリンタ機種別コスト効率プロファイル（PrinterCostProfile）のインメモリストア。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.CostAllocationRuleStore">
+            <summary>コスト配分ルール（CostAllocationRule）のインメモリストア。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.DataIntegrityController">
+            <summary>
+            データ整合性の検証・棚卸しツール。
+            jobTemplate/Scheduleが参照するレイアウトID、端末マスタが参照するプリンタIDの実在性を一括検証します。
+            どのレイアウトからも参照されていないマスタ（calc/convert/judge/stamp）を検出します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.DataIntegrityController.ValidateReferences">
+            <summary>レイアウトID/プリンタID参照の実在性を一括検証します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.DataIntegrityController.UnreferencedMasters">
+            <summary>どのレイアウトからも参照されていないマスタ（calc/convert/judge/stamp）を検出します。
+            calcはFormula文字列内の #{id} 表記を対象に、他はCell/Element/PageConfigの直接参照フィールドを対象にします。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.DebugController">
+            <summary>
+            /api/debug — 稼働中のApiが実際に使用している設定値をデバッグ目的で確認するための管理者専用エンドポイント。
+            「appsettings.jsonにはこう書いてあるはずなのに実際は違う値が使われている」という調査を、
+            サーバーへのRDP/SSHなしで行えるようにする（StartupSelfCheckが対象外の一般設定向け）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.DebugController.GetResolvedConfig">
+            <summary>
+            現在このApiプロセスが実際に解決しているアプリ設定値を返します（機微情報はマスク済み）。
+            appsettings.json/環境変数など、複数ソースがマージされた最終値です。
+            OS環境変数そのもの（PATH等）は対象外とし、アプリが参照する設定セクションのみを返します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.DebugController.GetReportEnvironmentVariables">
+            <summary>
+            現在有効なOS環境変数のうち、本アプリのReport系設定に関連するものだけを一覧表示します
+            （GetResolvedConfigはappsettings.jsonとのマージ後の最終値であり、環境変数側でどのキーが
+            実際にオーバーライドしているかを個別に把握できないための補完エンドポイント）。
+            .NETの環境変数プロバイダは "Store__JobsFile" のように "__" をセクション区切りとして
+            マップするため、"__"を含む、またはAllowedSectionsの語で始まるキーのみを対象とする。
+            PATH/USERNAME等の無関係なOS環境変数は対象外。機微情報はGetResolvedConfigと同じ規則でマスクする。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.DebugController.CollectReportEnvironmentVariables">
+            <summary>
+            GetReportEnvironmentVariables()の中身をHealthController（診断バンドルZIP生成）からも
+            再利用できるよう切り出した静的ヘルパー。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.FeatureFlagsController">
+            <summary>
+            フィーチャーフラグ機構。機能の段階的ロールアウト（percentRollout）を制御します。
+            一覧/評価は認証済み全ユーザーが参照可能、変更は管理者のみ。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.FeatureFlagsController.Evaluate(System.String,System.String)">
+            <summary>呼び出し元（subjectId省略時は自分のユーザーID）に対するフラグの有効/無効を評価します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.HealthController">
+            <summary>
+            /health — ロードバランサー/監視ツール向けのヘルスチェックエンドポイント。
+            認証不要で常に応答します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.HealthController.SelfCheckHistory">
+            <summary>
+            起動のたびに蓄積される自己診断結果の時系列履歴。設定の変遷（いつからどのキーが要注意に
+            なったか）を追跡できるようにする。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.HealthController.RerunSelfCheck">
+            <summary>
+            起動時のみでなく、Web UIから任意タイミングで自己診断を再実行できるようにする。
+            キャッシュされた/health/detailの結果は古くなるため、再実行時にクリアする。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.HealthController.Get">
+            <summary>簡易ヘルスチェック。ジョブリポジトリへの疎通を確認します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.HealthController.Detail">
+            <summary>
+            詳細ヘルスチェック（管理ツール向け）。依存サービスごとの状態（ok/degraded/down）を個別に報告します。
+            1つの依存が落ちても他の依存チェックは継続し、全体status は最も悪い個別状態に従います。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.HealthController.DiagnosticBundle">
+            <summary>
+            項目: 自己診断結果・直近ログ・環境変数をまとめた診断バンドルZIPをワンクリック生成する。
+            障害調査依頼時に「まずこれを送ってください」で完結させ、個別に情報を集める手間を省く。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.HealthController.BuildRcaDraft(System.Collections.Generic.IReadOnlyList{ReportSystem.Core.Repository.LogRecord})">
+            <summary>
+            項目: 自己診断・依存疎通・直近ログを集約し、インシデント初期対応で使えるRCA草案を生成する。
+            あくまで「事実の整理」を自動化するもので、根本原因の特定・恒久対策の記入は人手で行う前提。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.LayoutPatchRequest">
+            <summary>レイアウトメタ情報の部分更新。指定したフィールドのみ更新します（PUTは全体置換用）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LayoutPatchRequest.#ctor(System.String,System.Int32)">
+            <summary>レイアウトメタ情報の部分更新。指定したフィールドのみ更新します（PUTは全体置換用）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.LayoutsController">
+            <summary>
+            レイアウト管理API。楽観ロック（version）による同時編集競合の検出に対応します
+            （詳細設計書 5.4 節）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LayoutsController.Get(System.String)">
+            <summary>If-None-Match が現行versionと一致する場合は304 Not Modifiedを返し、再取得コストを削減します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LayoutsController.Update(System.String,ReportSystem.Api.Controllers.LayoutUpdateRequest)">
+            <summary>
+            レイアウトを更新します。expectedVersion が現行版と異なる場合は 409 Conflict を返します
+            （同時編集の検出）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LayoutsController.Patch(System.String,ReportSystem.Api.Controllers.LayoutPatchRequest)">
+            <summary>
+            レイアウトメタの部分更新（PATCH）。現状 name のみ対応。Layout全体の差し替えはPUTを使用してください。
+            楽観ロックはPUTと同じく expectedVersion で検出します。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.LogsController">
+            <summary>システムログ参照・書き込み・ログレベル管理 API。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.SaveInvestigationSession(ReportSystem.Api.Controllers.SaveInvestigationSessionRequest)">
+            <summary>特定の検索条件を「調査セッション」として保存し、他の担当者と共有できるようにします。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.ListInvestigationSessions">
+            <summary>保存済みの調査セッション一覧（全担当者分、新しい順）を返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.DeleteInvestigationSession(System.String)">
+            <summary>調査セッションを削除します（作成者本人のみ）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.GetLevels">
+            <summary>コンポーネントごとのログレベル設定一覧を返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.SetLevel(ReportSystem.Api.Controllers.SetLevelRequest)">
+            <summary>コンポーネントのログレベルを動的に変更します。component="*" で全体デフォルト変更。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.BoostToTrace(ReportSystem.Api.Controllers.BoostLevelRequest)">
+            <summary>
+            項目: 指定コンポーネントを一時的にTRACEへ引き上げ、durationMinutes分後に自動的に元のレベルへ戻します。
+            障害調査のために都度手動でTRACEに変更→戻す、という操作と戻し忘れリスクを解消します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.ListActiveBoosts">
+            <summary>現在有効な一時TRACE引き上げタイマーの一覧を返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.VerifyIntegrity">
+            <summary>
+            全ログの署名を再検証し、改竄が疑われるレコードIDを返します。
+            tamperedはID一覧に加え、各レコードで検出された構造的な異常（Level/LoggedAt等が
+            不正な値でないか）も併せて返します。HMAC署名はレコード全体に対する1つのハッシュのため、
+            どのフィールドが改竄されたかを暗号学的に特定することはできません。structuralAnomaliesは
+            あくまで「怪しい箇所の当たりをつける」ための参考情報であり、空配列でも改竄が無いとは限りません。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.List(System.String,System.String,System.String,System.Int32,System.Int32,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String)">
+            <summary>
+            ログ一覧（降順）。level/component/jobId/traceId/日時範囲(from/to)/keyword（メッセージ部分一致）を
+            全てAND条件で複合フィルタできます。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.ExportCount(System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset})">
+            <summary>
+            エクスポート実行前に対象件数を事前確認するための軽量エンドポイント。ExportNdjson/ExportZipと
+            同じフィルタ条件を受け取り、件数のみ返す（一覧取得と同じ非Admin権限で利用可能）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.ExportNdjson(System.String,System.String,System.Int32)">
+            <summary>
+            ログをNDJSON形式（1行1JSON）でエクスポートします。Splunk HTTP Event Collector / Logstash file input等、
+            集中ログ管理ツールへの取り込み用フォーマットです。ECS風に @timestamp, level, message を含めます。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.ExportZip(System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.Int32)">
+            <summary>期間指定でログをNDJSON1ファイルとしてZIP圧縮ダウンロードします。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.ErrorWarnTimeseries(System.Int32)">
+            <summary>
+            直近hours時間のERROR/WARN件数推移を1時間単位で集計する。ログ画面上部のミニダッシュボード用。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.ByComponent(System.Int32)">
+            <summary>
+            直近hours時間のログをコンポーネント別に集計し、ログ出力量が多い順に返す。ログ画面上部のミニダッシュボード用。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.Anomalies(System.Int32,System.Int32)">
+            <summary>同一エラーの頻発（異常パターン）を検出します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.LogsController.Append(ReportSystem.Api.Controllers.LogAppendRequest)">
+            <summary>ログエントリを手動で追加（内部コンポーネントや外部エージェントからの書き込み用）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.MaintenanceController">
+            <summary>
+            /api/maintenance — メンテナンスモード管理・サービス停止通知。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MaintenanceController.GetStatus">
+            <summary>現在のメンテナンスモード状態を返します。
+            reportsystem-e8v: ログイン画面や未認証クライアントが「メンテナンス中か」を判定するため、
+            これは意図的に匿名許可のまま維持する（返すのは稼働状態のみでテナント/個別データを含まない）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MaintenanceController.Start(ReportSystem.Api.Controllers.MaintenanceStartRequest)">
+            <summary>メンテナンスモードを開始します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MaintenanceController.End">
+            <summary>メンテナンスモードを終了します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MaintenanceController.Announce(ReportSystem.Api.Controllers.AnnouncementRequest)">
+            <summary>事前アナウンスを登録します（planned downtime）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MaintenanceController.Announcements">
+            <summary>アナウンス一覧を返します。
+            reportsystem-e8v: 計画メンテナンスの事前告知をログイン前にも表示するため、意図的に匿名許可のまま維持する
+            （公開告知であり機微情報を含まない前提。機微な告知を載せない運用とする）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MaintenanceController.DeleteAnnouncement(System.String)">
+            <summary>アナウンスを削除します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.MaintenanceMiddleware">
+            <summary>
+            メンテナンスモード中は /api/* へのリクエストに 503 を返します。
+            /health・/api/maintenance は除外します。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.MastersController">
+            <summary>
+            汎用マスタCRUD API（calc/convert/judge/printer/terminal/mapping/tenantPolicy/jobTemplate）。
+            各マスタは同一スキーマ（id, name, definition: JSON）を持ちます。
+            ルートは /api/masters/{type} で type をディスパッチキーとして使います。
+            tenantPolicy: id はテナントID（部門別は "テナントID:部門ID"）、definition.defaultPriority がデフォルト優先度。
+            jobTemplate: definition に layoutId/dataRef を保存するジョブテンプレート。
+            industryRuleSet(業界別必須項目)/companyInfoRule(会社情報必須項目)/
+            complianceChecklist(チェックリストテンプレート)/ngWordList(NGワードリスト)も同一スキーマで管理します。
+            customFieldType(カスタムフィールド型定義)も同一スキーマで管理します。
+            floorPlan: 端末管理マップのフロア図面背景画像（id=フロア名、definition.imageDataUrlにBase64画像）も同一スキーマで管理します。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.MastersExportController">
+            <summary>全マスタの ZIP エクスポート / インポート API。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MastersExportController.Export">
+            <summary>全マスタを ZIP ファイルに書き出して返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MastersExportController.Import(Microsoft.AspNetCore.Http.IFormFile)">
+            <summary>ZIP ファイルから全マスタをインポートします（上書き）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MetricsController.GetRequestLatency">
+            <summary>
+            項目: 全主要エンドポイント（Method+ルートテンプレート単位）のP50/P90/P95/P99レイテンシを返します。
+            テールレイテンシ(P99)が突出しているエンドポイントの特定に使う（プロセス起動後の累計、再起動でリセット）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.MonitoringController">
+            <summary>
+            /api/monitoring — キュー可視化・メトリクス・SLA・デッドレターのエンドポイント群。
+            読み取り専用ロール（"Viewer"ポリシー）でも参照可能、変更系（再試行・閾値設定等）はAdmin限定。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.QueueSnapshot">
+            <summary>キュー深度・状態別件数のスナップショット。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.QueueHistory">
+            <summary>キュー深度の履歴（定期サンプリング、既定で直近24時間分を保持）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.WorkerStatus">
+            <summary>
+            Worker側のスレッド/プロセス単位の状態はApi/Workerがプロセス分離されているため直接は
+            取得できません（既知の制約）。代替として、現在処理中（Dispatching/Running）のジョブをレイアウト別に
+            集計し、稼働中ワーカーの推定負荷状況の代用とします。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.QueuedJobs">
+            <summary>キュー内ジョブ一覧（最大 200 件）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.JobStageTimeline(System.String)">
+            <summary>
+            項目: 投入→キュー待ち→描画→出力の各段階の所要時間をガントチャートで可視化するためのデータ。
+            EnqueuedAt/DispatchedAt/RenderCompletedAt/UpdatedAtの4点から3区間の開始時刻・所要時間(ms)を算出する。
+            各段階のタイムスタンプがまだ記録されていない古いジョブ（本機能追加前）ではnullになる区間がある。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.DeadLetters(System.String)">
+            <summary>
+            デッドレタージョブ一覧。ErrorCode（ErrorCode enum名）でカテゴリ絞り込み可。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.DeadLetterCategories">
+            <summary>デッドレターのカテゴリ別件数（ErrorCode別）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.DeadLetterRankingHistory">
+            <summary>
+            項目: DeadLetter理由ランキングの定期スナップショット履歴（既定24時間おき）。
+            現在断面のみの/dead-letters/categoriesと異なり、よくある失敗パターンの推移を確認できる。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.RetryDeadLetter(System.String)">
+            <summary>デッドレタージョブを Queued に戻して再試行させます。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.Metrics">
+            <summary>平均印刷時間・エラーレート（直近 1 時間）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.ErrorRateTimeSeries">
+            <summary>エラーレートの時系列（分単位、直近 60 分）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.PrintTimeTimeSeries">
+            <summary>平均印刷時間の時系列（分単位、直近 60 分）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.MetricsTimeSeries(System.String,System.Int32)">
+            <summary>
+            粒度（minute/hour/day/week）を切り替え可能なエラー率・平均処理時間の時系列。
+            注意: 既存の /metrics, /metrics/error-rate, /metrics/print-time が参照するMetricsStoreは
+            Api内のインメモリ集計であり、Worker（別プロセス）からのRecordSuccess/RecordFailure呼び出し経路が
+            存在しないため実運用では常に空になります（既知の制約）。本エンドポイントはApi/Workerが共有する
+            ジョブストア（IJobRepository）から直接集計するため、プロセス分離の影響を受けず正しい値を返します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.ErrorRateByLayout(System.Int32)">
+            <summary>帳票（レイアウト）別エラー率ランキング（直近N日、エラー率降順）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.MetricsCompare(System.Int32,System.String)">
+            <summary>
+            直近windowMinutes分の指標を、compareTo（"yesterday" or "lastWeek"）の同じ長さの窓と比較します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.ListAlertRules">
+            <summary>登録済みアラートルール一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.UpsertAlertRule(ReportSystem.Core.Performance.AlertRule)">
+            <summary>アラートルールを作成/更新します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.DeleteAlertRule(System.String)">
+            <summary>アラートルールを削除します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.EvaluateDynamicThreshold(System.Double)">
+            <summary>
+            項目: 固定しきい値でなく、直近の時系列（分バケット）から移動平均・標準偏差を算出し、
+            現在のエラー率がその分布から統計的に外れているか（zスコア）を判定する。
+            zScoreThresholdでどの程度の外れ値を異常とみなすか調整可能（既定2.5）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.EvaluateAlerts(System.Boolean)">
+            <summary>
+            現在の主要指標（キュー深度・エラー率・SLA稼働率・ディスク使用率）を
+            登録済みルールに対して評価し、条件に合致したアラートを返します。
+            ミュート中・デデュープ対象・メンテナンス期間中のアラートは除外します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.DispatchAlerts">
+            <summary>評価結果を登録済み通知チャネルへ実際に送信します（評価とは別操作）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.BuildHistoricalSeries">
+            <summary>
+            項目: UseDynamicThreshold=trueのAlertRule用に、指標名→過去の時系列値のマップを構築する。
+            errorRatePctは_metrics.ErrorRatePctSeries()（分バケットの時系列、現在値とは独立したベースライン）を使用する。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.SlaForecast(System.String,System.String)">
+            <summary>現在のペースで月末にSLA違反するかの予測。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.SlaCredit(ReportSystem.Api.Controllers.SlaCreditRequest)">
+            <summary>SLAクレジット（違反時の補償額）計算。標準的な3段階のクレジット率テーブルを使用します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.SlaByLayout(System.Int32)">
+            <summary>全帳票の直近N日SLA達成状況を一覧表示します（多帳票横断ビュー）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.SlaReport(System.Int32,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset})">
+            <summary>
+            稼働率レポート。days指定（直近N日）に加え、from/toでカスタム日時範囲も指定可能
+            （from/to指定時はdaysを無視）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.CapacityPlanning(System.Int32)">
+            <summary>
+            直近 N 日のジョブ量トレンドと線形外挿による 7 日後予測。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.DiskUsage">
+            <summary>ジョブ保存先ドライブのディスク使用状況。警告閾値は /disk/threshold で変更可能。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.GetDiskThreshold">
+            <summary>ディスク空き容量の警告閾値（%）を取得します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.SetDiskThreshold(ReportSystem.Api.Controllers.SetDiskThresholdRequest)">
+            <summary>ディスク空き容量の警告閾値（%）を変更します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MonitoringController.DiskForecast">
+            <summary>ディスク使用量履歴からの枯渇予測日。サンプル不足時はnullを返します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.MetricsStore">
+            <summary>
+            インメモリメトリクスストア。
+            ジョブ完了/失敗時に RecordSuccess/RecordFailure を呼びます。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MetricsStore.ErrorRatePctSeries">
+            <summary>項目: 動的しきい値検知向けに、分バケットごとのエラー率(%)のみを時系列順で返す。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.MetricsStore.AvgPrintTimeMsSeries">
+            <summary>CapacityForecaster向けに、分バケットごとの平均印刷所要時間(ms)のみを時系列順で返す。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.ObservabilityController">
+            <summary>
+            オブザーバビリティ/SRE機能のエンドポイント群。
+            分散トレース・サービスマップ・SLI/SLO・Prometheusエクスポート・パフォーマンスバジェット・
+            依存サービスヘルススコア・異常検知ベースライン・RCA支援・キャパシティ予測・カスタムダッシュボード・
+            SLOレポート・合成監視・サンプリング調整・インシデントタイムライン・RUM・ロールバック提案を扱う。
+            読み取りはViewer、設定変更はAdmin限定（既存MonitoringControllerと同方針）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ObservabilityController.IsScrapeTokenValid(System.String)">
+            <summary>reportsystem-stny: リクエストが設定済みスクレイプトークンを提示しているか検証する。
+            Authorization: Bearer &lt;token&gt; ヘッダ、または ?token= クエリのいずれかで一致すれば有効。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ObservabilityController.RumUserTimeline(System.String,System.Int32)">
+            <summary>項目: 特定ユーザーの操作シーケンスを時系列で再構成する（バグ報告調査向け）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ObservabilityController.RumKnownUsers(System.Int32)">
+            <summary>直近windowMinutes内にRUMイベントを送信したユーザーID一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ObservabilityController.DependencyHealth">
+            <summary>
+            項目: Degraded/Unhealthyな依存については、直近15分の操作ログ（マスタ更新・ログレベル変更・
+            自己診断ドリフト等のCategory="audit"/"self-check-drift"）を根本原因候補として付加する。
+            相関関係の推定であり確定診断ではないため、あくまで調査の出発点として提示する。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ObservabilityController.GetEnrichedIncident(System.String)">
+            <summary>
+            項目: 既存IncidentTimeline（手動記録のイベントのみ）に、発生〜解決（未解決なら現在時刻）の
+            期間中のERROR/WARNログとエラー率メトリクスを自動的に紐付けて返す。手動で1件ずつログを
+            探して時系列を組み立てる手間を無くす。デプロイ履歴は永続化されていないため対象外（既知の制約）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ObservabilityController.ForecastSla(System.String,System.Double,System.Nullable{System.Double})">
+            <summary>
+            CapacityWarningロジックをディスク使用量等の物理リソースだけでなく、
+            エラー率(%)・平均レスポンスタイム(ms)にも適用し、SLA違反（しきい値到達）を事前警告する。
+            _metrics（分バケット時系列）のerrorRatePct/responseTimeMs系列に対し線形回帰で
+            しきい値到達までの推定時間を算出する。バケット間隔は1分固定のためsampleIntervalHoursは1.0/60。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ObservabilityController.RollbackAdvice(ReportSystem.Api.Controllers.RollbackAdviceRequest)">
+            <summary>
+            項目: ロールバックを推奨する場合、対象デプロイ(After.DeployedAt)以降に投入されたジョブを集計し、
+            「ロールバックした場合に影響を受ける（前バージョンでの再実行/確認が必要になり得る）」件数・
+            帳票種別を事前シミュレーションとして付加する。あくまで見積りであり確定的な影響範囲ではない。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.OutputsController">
+            <summary>
+            出力済ジョブ一覧・PDF取得・再出力 API。
+            実際の出力処理は Worker が担うため、本コントローラは状態参照と再キューに専念します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.CheckLayoutAccess(System.String)">
+            <summary>呼び出し元ユーザが対象帳票へのアクセス権を持つかを検証します。未許可なら 403 を返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.List(System.Int32,System.Int32)">
+            <summary>出力済ジョブ一覧（降順）。limit/offset/totalCountを含む統一ページネーションenvelopeを返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.Search(System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.Int32,System.Int32)">
+            <summary>期間・帳票名・端末で絞り込んだ出力済ジョブ検索。統一ページネーションenvelopeを返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.ExportCsv(System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset})">
+            <summary>
+            検索条件に合致する出力済ジョブをCSVでエクスポートします。
+            不具合修正: 従来はStringBuilderへ全件分の行を溜め込んでから、string→byte[]へ
+            変換して一括でFile()レスポンスを返しており、件数が多いとメモリ上に文字列全体+バイト列
+            の二重コピーを保持していた。HttpResponseへ1行ずつ直接書き出すストリーミング方式に変更し、
+            エクスポート件数に比例したメモリ保持を避ける。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.Get(System.String)">
+            <summary>ジョブ詳細。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.GetPdf(System.String)">
+            <summary>PDF バイト列を返します。出力前またはエラーの場合は 404。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.Reprint(System.String)">
+            <summary>単一ジョブの再出力（新規ジョブとしてキューに追加）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.ReprintBulk(ReportSystem.Api.Controllers.BulkReprintRequest)">
+            <summary>
+            複数ジョブの一括再出力。
+            不具合修正: 従来は対象を1件ずつ検証しながら再出力ジョブを作成しており、途中の1件が
+            存在しない/アクセス権なしでも、それより前に検証済みの分は既に作成されてしまい「一部だけ反映」
+            される状態になっていた。<paramref name="req"/>.AllOrNothing を true にすると、全件を先に検証し、
+            1件でも失敗があれば1件も作成せずに全体を失敗として返す（全件成功/全件ロールバック）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.BulkCancel(ReportSystem.Api.Controllers.BulkJobIdsRequest)">
+            <summary>複数ジョブの一括キャンセル（Queued/Retrying のみ対象）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.BulkDelete(ReportSystem.Api.Controllers.BulkJobIdsRequest)">
+            <summary>複数ジョブの一括削除。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.BulkRetryDeadLetter(ReportSystem.Api.Controllers.BulkJobIdsRequest)">
+            <summary>DeadLetter ジョブの一括手動リトライ（Queued に戻して再試行回数をリセット）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.ResourceRanking(System.String,System.Int32)">
+            <summary>ジョブごとのリソース使用量（実行時間・PDFサイズ）ランキング。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.Diff(System.String,System.String)">
+            <summary>
+            実行履歴の差分比較。against を省略すると、同一レイアウトの直前の Succeeded ジョブと比較します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.UpdateTags(System.String,ReportSystem.Api.Controllers.UpdateTagsRequest)">
+            <summary>ジョブへのタグ付け（既存タグは置き換え）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.ListRetentionPolicies">
+            <summary>帳票種別ごとの保存期間ポリシー一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.UpsertRetentionPolicy(System.String,ReportSystem.Api.Controllers.UpsertRetentionPolicyRequest)">
+            <summary>帳票種別ごとの保存期間ポリシーを登録/更新します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.ApplyLegalRetention(System.String)">
+            <summary>ジョブの法定保存期限を法定保存規則に基づいて確定・反映します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.RetentionCleanup">
+            <summary>保存期限切れ出力履歴の一括削除（ポリシー641・法定保存650に基づく判定）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.ProcessingTime(System.String)">
+            <summary>ジョブ詳細の処理時間内訳（描画/変換/印刷ステップ別）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.SetCaseNumber(System.String,ReportSystem.Api.Controllers.SetCaseNumberRequest)">
+            <summary>出力履歴の案件番号（手動分類）を設定します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.SaveSearch(ReportSystem.Api.Controllers.SaveSearchRequest)">
+            <summary>出力履歴検索クエリを保存します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.ListSavedSearches">
+            <summary>自分が保存した検索クエリの一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.DeleteSavedSearch(System.String)">
+            <summary>保存済み検索クエリの削除。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.Chain(System.String)">
+            <summary>出力履歴の関連ジョブ（再印刷チェーン・依存関係）のトレース表示。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.SearchGuard(System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset})">
+            <summary>検索結果数が多い場合の警告と絞り込み候補。Search と同一フィルタを指定します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.MaskPii(System.String)">
+            <summary>出力履歴データ（Message/Tags/データスナップショット）にPiiMaskerを適用します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.SweepPii(System.Int32)">
+            <summary>一定日数を経過した未マスキングジョブを一括でPIIマスキングします。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.BuildReproductionDump(System.String)">
+            <summary>失敗ジョブの再現用パラメータダンプを生成します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.DashboardMonthly(System.Int32)">
+            <summary>出力件数の月次トレンド。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.DashboardWeekly(System.Int32)">
+            <summary>出力件数の週次トレンド。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.OutputsController.ExportExcel(System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset})">
+            <summary>検索結果のExcel(xlsx)エクスポート（CSV強化版。簡易xlsx＝タブ区切りでもExcelで開けるよう拡張）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.UpsertRetentionPolicyRequest">
+            <summary>保存期間ポリシー更新リクエスト。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.UpsertRetentionPolicyRequest.#ctor(System.String,System.Int32)">
+            <summary>保存期間ポリシー更新リクエスト。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.SetCaseNumberRequest">
+            <summary>案件番号設定リクエスト。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SetCaseNumberRequest.#ctor(System.String)">
+            <summary>案件番号設定リクエスト。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.SaveSearchRequest">
+            <summary>検索クエリ保存リクエスト。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SaveSearchRequest.#ctor(System.String,ReportSystem.Core.Repository.OutputSearchFilter)">
+            <summary>検索クエリ保存リクエスト。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.PageVisibilityController">
+            <summary>
+            機能: WEBページ管理（ロール別表示制御）。各ページ（NavBarメニュー項目）を表示できるロールの
+            一覧を管理する。一覧参照は認証済み全ユーザー、変更は管理者のみ。
+            admin ロールは設定内容に関わらず常に全ページ表示（PageVisibilityStore.IsVisible参照）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.JobOutputStepResponse">
+            <summary>ジョブ詳細（出力アダプタごとのステップ結果を含む）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.JobOutputStepResponse.#ctor(System.String,System.Boolean,System.String,System.String,System.Int64,System.String,System.DateTimeOffset,System.DateTimeOffset)">
+            <summary>ジョブ詳細（出力アダプタごとのステップ結果を含む）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.ReportsController">
+            <summary>
+            レイアウト検証・印刷ジョブ管理API（OpenAPI 定義 report-api.openapi.yaml に対応）。
+            実際のキュー消費・描画・出力は Worker（ReportSystem.Worker）が担当します。
+            本コントローラは検証と永続化（投入）までを担います。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.CheckMaintenanceBlock">
+            <summary>
+            事前告知済みのメンテナンスウィンドウ中は新規ジョブ投入を自動的に抑制します（手動Startは不要）。
+            ドライランは検証のみのため対象外とします。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.CheckLayoutAccess(System.String)">
+            <summary>呼び出し元ユーザが対象帳票へのアクセス権を持つかを検証します。未許可なら 403 を返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.DryRunValidate(ReportSystem.Api.Controllers.JobRequest)">
+            <summary>ドライラン：レイアウトの存在・アクセス権・publishable 検証のみ行い、ジョブは投入しません。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.ResolvePriority(ReportSystem.Api.Controllers.JobRequest)">
+            <summary>テナント/部門のデフォルト優先度ポリシー（"tenantPolicy" マスタ）を解決します。明示優先度(0以外)があれば優先します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.EnqueueBulk(System.Collections.Generic.IReadOnlyList{ReportSystem.Api.Controllers.JobRequest})">
+            <summary>ジョブの一括投入（JSON配列）。各要素は単体投入と同じ検証を行い、idempotencyKey 単位で結果を返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.EnqueueBulkCsv">
+            <summary>
+            ジョブの一括投入（CSV）。ヘッダ行 layoutId,dataRef,priority,idempotencyKey を想定します。
+            Content-Type は text/csv または text/plain。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.EnqueueBatch(System.Collections.Generic.IReadOnlyList{ReportSystem.Api.Controllers.JobRequest})">
+            <summary>複数ジョブをバッチとしてグルーピングして投入します。Tags に "batch:{batchId}" を付与します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.GetBatchStatus(System.String)">
+            <summary>バッチ単位の進捗・完了状況。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.EnqueueFromTemplate(System.String,ReportSystem.Api.Controllers.FromTemplateRequest)">
+            <summary>
+            ジョブテンプレート（"jobTemplate" マスタ、definition: {layoutId, dataRef}）から投入します。
+            priority/idempotencyKey は呼び出し元が指定します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.SetPriority(System.String,ReportSystem.Api.Controllers.SetPriorityRequest)">
+            <summary>キュー内ジョブの優先度を変更します（手動並び替え）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.GetJobDetail(System.String)">
+            <summary>ジョブ詳細（出力アダプタごとのステップ結果を含む）を返します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.Approve(System.String)">
+            <summary>承認待ち（PendingApproval）ジョブを承認し、出力を再開させます。承認専用ロール(approver)/管理者のみ実行可。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.Reject(System.String)">
+            <summary>承認待ちジョブを却下します（出力されないままDeadLetterになります）。承認専用ロール(approver)/管理者のみ実行可。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.ReportsController.Reprint(System.String)">
+            <summary>/api/v1/outputs/{jobId}/reprint と重複するため廃止予定。新規実装はそちらを使用してください。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.SchedulesController">
+            <summary>
+            定期実行スケジューラ / 配信管理 API。
+            CRUD・カレンダービュー用の実行予定一覧・一時停止/再開・ドライラン・変更履歴・テンプレートを提供します。
+            実際のジョブ投入は Worker 側の ScheduleDispatcher が担うため、本コントローラは管理操作に専念します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.List">
+            <summary>スケジュール一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.Get(System.String)">
+            <summary>スケジュール詳細。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.Create(ReportSystem.Core.Scheduling.ReportSchedule)">
+            <summary>スケジュール新規作成。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.Update(System.String,ReportSystem.Core.Scheduling.ReportSchedule)">
+            <summary>スケジュール更新。更新内容は変更履歴に記録されます。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.ValidatePriority(ReportSystem.Core.Scheduling.ReportSchedule,Microsoft.AspNetCore.Mvc.IActionResult@)">
+            <summary>優先度の入力値が0〜100の範囲内であることを検証します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.ValidateHolidayCategory(ReportSystem.Core.Scheduling.ReportSchedule,Microsoft.AspNetCore.Mvc.IActionResult@)">
+            <summary>営業日調整が有効な場合、参照するHolidayCategoryが祝日マスタに存在することを検証します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.HasCircularDependency(ReportSystem.Core.Scheduling.ReportSchedule,Microsoft.AspNetCore.Mvc.IActionResult@)">
+            <summary>保存対象を反映した状態でDependsOnScheduleIdsの循環依存を検証します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.Delete(System.String)">
+            <summary>スケジュール削除。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.Pause(System.String)">
+            <summary>一時停止。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.Resume(System.String)">
+            <summary>再開。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.Calendar(System.DateTimeOffset,System.DateTimeOffset)">
+            <summary>カレンダービュー用の実行予定一覧。指定期間内の各スケジュールの次回実行予定時刻(UTC)を計算します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.PreviewAdjustment(ReportSystem.Core.Scheduling.ReportSchedule,System.Int32)">
+            <summary>
+            businessDayAdjustmentの適用結果を保存前にプレビューする。まだ保存されていない draft の
+            スケジュール定義をそのままリクエストボディで受け取り、次回以降 count 件分の実行予定時刻について
+            調整前(raw)/調整後(adjusted)を計算して返します（実際の保存・投入は行いません）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.PreviewSummaryEmail(ReportSystem.Core.Scheduling.ReportSchedule)">
+            <summary>
+            sendSummaryEmail設定時に実際に送信されるメール文面（件名/本文）を保存前にプレビューする。
+            ScheduleDispatcher.NotifyDistributionAsyncと同じ ScheduleSummaryEmailBuilder を用いるため実送信文面と一致します。
+            未実行のためLastRunResultが無い場合はサンプル値（成功1件/失敗0件）で代替します。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.DryRun(System.String,System.Nullable{System.Double})">
+            <summary>実行前のドライラン（ジョブは投入しません）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.RunHistory(System.String)">
+            <summary>成功率推移のミニグラフ表示用のScheduleRunResult実行履歴。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.History(System.String)">
+            <summary>変更履歴一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.PendingChanges">
+            <summary>複数スケジュールの承認待ち変更を1画面でまとめて確認するための横断一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.DecideChange(System.String,ReportSystem.Api.Controllers.DecideChangeRequest)">
+            <summary>変更履歴に対する承認/却下。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.ListTemplates">
+            <summary>テンプレート一覧。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.SaveAsTemplate(System.String,ReportSystem.Api.Controllers.SaveTemplateRequest)">
+            <summary>現在のスケジュールをテンプレートとして保存します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SchedulesController.InstantiateTemplate(System.String,ReportSystem.Api.Controllers.InstantiateTemplateRequest)">
+            <summary>テンプレートから新規スケジュールを複製作成します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.SourceSystemsController">
+            <summary>連携システムマスタ CRUD API。</summary>
+        </member>
+        <member name="F:ReportSystem.Api.Controllers.SourceSystemsController.SecretMask">
+            <summary>GET 応答で機微フィールドの実値の代わりに返すマスク値（＝「設定済み・変更なし」の印）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SourceSystemsController.MaskSecrets(ReportSystem.Core.Repository.SourceSystem)">
+            <summary>機微フィールドをマスクした複製を返します（元インスタンスは変更しない）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.SourceSystemsController.ResolveSecret(System.String,System.String)">
+            <summary>クライアントがマスク値をそのまま送り返した場合は既存の保存値を維持します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.StatusController">
+            <summary>
+            顧客向けステータスページ用の公開API。認証不要・読み取り専用。
+            内部の詳細メトリクス（キュー深度、エラーメッセージ本文等）は意図的に含めず、稼働率と
+            進行中メンテナンス情報のみを返します（情報漏洩防止のため最小限の公開範囲とする）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.StreamController">
+            <summary>
+            PDFのストリーミング配信・ページ範囲分割ダウンロード。
+            不具合修正: 従来は "AppContext.BaseDirectory/output/pdf/{jobId}*.pdf" というファイルを読む実装
+            だったが、実際にPDFを保存する経路（PdfFileAdapter等）はこのディレクトリ・命名規則に一切書き込んで
+            おらず、本コントローラは常に404を返すだけの死んだエンドポイントだった。実際にPDFバイト列が
+            保持されている場所（IOutputRepository経由、JobRecord.PdfBytes、OutputsController.GetPdfと同じ
+            データソース）から取得するよう修正し、実際に機能するようにした。
+            ページ範囲分割は事前分割ファイルを保存する方式ではなく、ダウンロード要求のたびに
+            PdfSplitter（PdfSharpCore）で該当ページ範囲をオンデマンドに抽出する方式とした
+            （保存経路を増やさずに済み、既存のPdfBytes保存の仕組みだけで完結する）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.StreamController.StreamPdfPart(System.String,System.Int32,System.Int32,System.Threading.CancellationToken)">
+            <summary>指定パート番号（1始まり、既定50ページ/パート）のページ範囲のみを抽出してダウンロードします。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.TerminalsController">
+            <summary>
+            端末管理 UI 向け API。
+            端末一覧（ハートビートステータス付き）・インストーラー ZIP 生成を提供します。
+            不具合修正: 従来はコントローラ全体が[Authorize(Policy="Admin")]だったため、管理者以外のロール
+            （user/viewer/approver）でログインした場合、出力履歴（Jobs）画面の端末絞り込みプルダウンや
+            端末管理（Terminals）画面自体がAPI呼び出し失敗（403）で常に空表示になっていた。
+            一覧参照系（List/Get/ListGroups）は認証済みユーザー全員に開放し、変更・実行系（配置更新・
+            コマンド送信・メンテナンス設定・CSVエクスポート・インストーラー生成）は引き続き管理者限定とする。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.UsersController.GetAll(System.String,System.String,System.Int32,System.Int32)">
+            <summary>ユーザ一覧（検索/ロールフィルタ/ページネーション対応）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.UsersController.EnrollMfa(System.String)">
+            <summary>TOTP多要素認証のシークレットを発行（まだ有効化はしない。検証はEnableMfaで行う）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.UsersController.VerifyMfa(System.String,ReportSystem.Api.Controllers.VerifyMfaRequest)">
+            <summary>発行済みTOTPシークレットに対するコードを検証し、MFAを有効状態として確定します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.UsersController.DisableMfa(System.String)">
+            <summary>MFAを無効化します。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.UsersController.IssueApiKey(System.String)">
+            <summary>クライアントに紐づくAPIキーを新規発行します（平文キーは応答時のみ表示）。</summary>
+        </member>
+        <member name="M:ReportSystem.Api.Controllers.UsersController.Delete(System.String,System.Boolean)">
+            <summary>
+            ユーザ削除。専用帳票/プリンタの割当（AllowedLayoutIds等）が残っている場合、
+            誤操作防止のため confirm=true を明示しない限り削除を拒否します（二段階確認）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Controllers.WebhooksController">
+            <summary>
+            Webhookサブスクリプション管理API。イベント通知先の登録/一覧/解除を行います。
+            対応イベント: job.succeeded, job.failed。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Hubs.JobStatusHub">
+            <summary>
+            印刷ステータスのリアルタイムプッシュ通知用SignalR Hub。
+            クライアントは "/hubs/jobstatus" に接続し、"JobUpdated" イベント（jobId, state, progress, errorCode, message）を受信します。
+            配信はJobStatusBroadcastService（IJobRepositoryのポーリング差分検知）が行うため、本Hub自体はサーバ→クライアント配信専用の薄い窓口です。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.ApiAccessAnomalyMonitorService">
+            <summary>定期的にApiAccessEventBufferを検査し、ブルートフォース疑いのIPをログに記録します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.ApiUsageMiddleware">
+            <summary>全リクエストのクライアント別・エンドポイント別呼び出し回数・エラー率・応答時間を記録します。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.AutoPurgeService">
+            <summary>
+            古いジョブデータを定期的に自動パージするバックグラウンドサービス。
+            RetainDays より古い Succeeded/Cancelled/DeadLetter ジョブを削除します。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.BudgetAlertBroadcastService">
+            <summary>
+            項目: BudgetAlert（部門予算の警告/超過）の発生をリアルタイムでWeb通知する。
+            JobStatusBroadcastServiceと同じ既存のSignalR Hub（/hubs/jobstatus）を再利用し、
+            新規Hubは追加しない。CostCenter+Severity単位で既に通知済みのアラートは再送しない
+            （SelfCheckRefreshServiceの「新たに要注意になった項目のみ通知」と同じ設計方針）。
+            月が変わる、または該当予算のSeverityがOkに戻った場合は再度Warning/Exceededになった時点で
+            改めて通知対象になる。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.CachingSwaggerProvider">
+            <summary>
+            Swagger UIを常時公開しているため、リクエストの度にOpenApiDocumentを組み立て直すコストが
+            掛かっていた。ドキュメント内容はアセンブリの再デプロイ以外では変化しないため、短時間キャッシュして
+            再生成を避ける。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.DeadLetterRankingSamplerService">
+            <summary>
+            項目: DeadLetter/Quarantineの理由別件数ランキングを定期的（既定24時間おき）にスナップショットとして
+            DeadLetterRankingHistoryへ記録するバックグラウンドサービス。よくある失敗パターンの推移を追跡できるようにする。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.InputThreatLoggingMiddleware">
+            <summary>
+            クエリ文字列・ルート値に既知の悪性パターン（SQLi/パストラバーサル）を検知した場合に
+            記録するのみで、リクエスト自体はブロックしません（誤検知で正規リクエストを止めるリスクを避けるため）。
+            全レスポンスのステータスコードをApiAccessEventBufferへ記録し、ブルートフォース検知の入力とします。
+            完全なWAFの代替ではなく、検知・監視レイヤーとしての実装です。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.IpAllowlistMiddleware">
+            <summary>
+            IPアドレス制限ミドルウェア。IpAllowlistState が空の場合は全許可（既定動作・後方互換）。
+            /health は常に許可します（ヘルスチェック用）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.JobStatusBroadcastService">
+            <summary>
+            印刷ステータスのリアルタイムプッシュ通知。
+            IJobRepository（Workerと共有するファイルベースのジョブストア）を短い間隔でポーリングし、
+            前回スナップショットとの差分（State/Progress/ErrorCodeの変化）のみをSignalR経由で配信します。
+            Worker側からの直接Push（プロセス間通知）は導入していないため、検知間隔（既定500ms）が
+            通知の遅延上限になります。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.LogLevelBoostRevertService">
+            <summary>
+            項目: 障害調査等で特定コンポーネントを一時的にTRACEへ引き上げるタイマー機能の自動失効処理。
+            戻し忘れによるログ肥大化を防ぐため、1分おきに期限切れのタイマーを確認し元のレベルへ戻す。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.MonitoringSamplerService">
+            <summary>
+            キュー深度・ディスク使用量を定期的にサンプリングし、QueueDepthHistory/DiskCapacityHistory
+            に蓄積するバックグラウンドサービス。瞬間値しか取れなかったダッシュボードに履歴トレンドを提供します。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.ReorderReminderService">
+            <summary>
+            項目: ReorderSuggestionのShouldReorder発生時にメールでリマインドするバックグラウンドサービス。
+            SupplyInventorySettings.ReminderEmailが設定されている場合のみ送信し、同一消耗品への連続送信を
+            防ぐため直近RemindIntervalHours時間以内に送信済みならスキップします。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Services.ReorderReminderService.CheckAndRemindAsync(System.Threading.CancellationToken)">
+            <summary>1回分の確認・リマインド送信（テスト・手動実行用に公開）。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.RequestLatencyRegistry">
+            <summary>
+            項目: 既存のPercentileTimer（従来は描画エンジン呼び出しのみに適用）を全主要エンドポイントへ
+            適用し、テールレイテンシ（P99）を可視化する。個々のコントローラーへ計測コードを追加する方式では
+            新規エンドポイント追加のたびに追加漏れが発生しやすいため、ミドルウェアで横断的に計測する。
+            エンドポイント種別（Method+ルートテンプレート）単位でPercentileTimerを保持する。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.SecurityHeadersMiddleware">
+            <summary>
+            主要なセキュリティヘッダー（CSP/HSTS/X-Content-Type-Options等）を全レスポンスへ自動付与します。
+            SPA（React）配信用のCSPはself + インラインスクリプト最小限の構成です。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.SelfCheckRefreshService">
+            <summary>
+            項目: 起動時のみだった自己診断(StartupSelfCheck)を既定1時間おきに再実行し、稼働中に発生した
+            設定ドリフト（外部プロセスによる書き換え、権限変更、共有ディレクトリの消失等）を検知する。
+            新たに要注意状態になった項目のみを操作ログへ警告として記録する（既に警告済みの項目を毎回
+            繰り返し記録してログを埋もれさせないため）。
+            </summary>
+        </member>
+        <member name="M:ReportSystem.Api.Services.SelfCheckRefreshService.TryReadFlattenedConfig(System.String)">
+            <summary>appsettings.jsonをフラット化（"Store:JobsFile"形式のキー）して読み取る。読めない場合は空辞書。</summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.TerminalOfflineAlertService">
+            <summary>
+            端末のオフライン検知アラート。定期的にハートビート状態を確認し、
+            online→offlineへ新たに遷移した端末をログに記録します（重複アラート防止はTerminalOfflineTransitionDetector側で実施）。
+            </summary>
+        </member>
+        <member name="T:ReportSystem.Api.Services.WebhookDispatcher">
+            <summary>
+            長時間処理（ジョブ）の完了をポーリングに加えてWebhookでも通知する統一パターン。
+            登録済みサブスクリプション(IWebhookSubscriptionRepository)宛にイベントをPOSTします。
+            ペイロードには X-Webhook-Signature (HMAC-SHA256, secret設定時のみ) を付与し、受信側で検証できます。
+            配送失敗はログのみ（リトライは行わない簡易実装。本番ではデッドレタキュー等への退避を推奨）。
+            </summary>
+        </member>
+    </members>
+</doc>

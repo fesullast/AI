@@ -1,0 +1,1 @@
+const e={glossary:{title:"用語集",searchPlaceholder:"用語で絞り込み",noMatch:"該当する用語がありません"},dataIntegrity:{title:"データ整合性チェック",validateReferencesTitle:"参照実在性チェック（項目32）",unreferencedMastersTitle:"未参照マスタ検出（項目33）",runValidate:"検証を実行",runDetect:"検出を実行",validating:"検証中...",detecting:"検出中...",noBrokenRefs:"壊れた参照は見つかりませんでした",noUnreferenced:"未参照のマスタはありません"}};export{e as j};

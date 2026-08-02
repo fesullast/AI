@@ -1,0 +1,21 @@
+{
+  "runtimeOptions": {
+    "tfm": "net8.0",
+    "includedFrameworks": [
+      {
+        "name": "Microsoft.NETCore.App",
+        "version": "8.0.27"
+      }
+    ],
+    "configProperties": {
+      "System.GC.Server": true,
+      "System.GC.Concurrent": true,
+      "System.GC.HeapHardLimit": 536870912,
+      "System.GC.HighMemoryPercent": 80,
+      "System.Threading.ThreadPool.MinThreads": 8,
+      "System.Threading.ThreadPool.MaxThreads": 64,
+      "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+      "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "meta": { "id": "tpl_dispensing", "name": "調剤薬局レシート", "version": "1.0.0", "schemaVersion": "2.0" },
+  "page": { "units": "mm", "size": "A4", "orientation": "portrait", "margin": { "top": 10, "left": 15, "right": 15, "bottom": 10 }, "headerHeight": 50, "footerHeight": 20 },
+  "fonts": [{ "name": "Default", "family": "IPAGothic", "size": 10 }],
+  "assets": [], "formulas": [],
+  "cells": [
+    { "id": "h_pharmacy",    "section": "Header", "x": 0,   "y": 0,  "width": 180, "height": 10, "binding": "@{薬局名}", "font": { "size": 16, "bold": true }, "align": { "horizontal": "center", "vertical": "middle" }, "color": "#1C4E79" },
+    { "id": "h_address",     "section": "Header", "x": 0,   "y": 11, "width": 180, "height": 6,  "binding": "@{薬局住所}", "font": { "size": 9 }, "align": { "horizontal": "center" }, "color": "#555555" },
+    { "id": "h_tel",         "section": "Header", "x": 0,   "y": 18, "width": 180, "height": 6,  "binding": "@{薬局電話番号}", "font": { "size": 9 }, "align": { "horizontal": "center" }, "color": "#555555" },
+    { "id": "h_sep",         "section": "Header", "x": 0,   "y": 26, "width": 180, "height": 1,  "text": "", "border": { "bottom": { "width": 1, "color": "#1C4E79", "style": "solid" } } },
+    { "id": "h_pt_lbl",      "section": "Header", "x": 0,   "y": 29, "width": 20,  "height": 6,  "text": "患者氏名", "font": { "size": 9 }, "color": "#888888" },
+    { "id": "h_pt_name",     "section": "Header", "x": 22,  "y": 29, "width": 70,  "height": 6,  "binding": "@{患者氏名}", "font": { "size": 11, "bold": true } },
+    { "id": "h_dispdate_lbl","section": "Header", "x": 100, "y": 29, "width": 25,  "height": 6,  "text": "調剤日",   "font": { "size": 9 }, "color": "#888888" },
+    { "id": "h_dispdate",    "section": "Header", "x": 126, "y": 29, "width": 54,  "height": 6,  "binding": "@{調剤日}", "font": { "size": 10 } },
+    { "id": "h_rx_lbl",      "section": "Header", "x": 0,   "y": 37, "width": 20,  "height": 6,  "text": "処方箋番号", "font": { "size": 9 }, "color": "#888888" },
+    { "id": "h_rx_no",       "section": "Header", "x": 22,  "y": 37, "width": 50,  "height": 6,  "binding": "@{処方箋番号}", "font": { "size": 10 } },
+    { "id": "h_doc_lbl",     "section": "Header", "x": 75,  "y": 37, "width": 20,  "height": 6,  "text": "処方医師", "font": { "size": 9 }, "color": "#888888" },
+    { "id": "h_doctor",      "section": "Header", "x": 97,  "y": 37, "width": 83,  "height": 6,  "binding": "@{処方医師}", "font": { "size": 10 } },
+    { "id": "b_total_lbl",   "section": "Body",   "x": 100, "y": 4,  "width": 40,  "height": 7,  "text": "患者負担額",    "font": { "size": 10, "bold": true }, "align": { "horizontal": "right" } },
+    { "id": "b_total",       "section": "Body",   "x": 140, "y": 4,  "width": 40,  "height": 7,  "binding": "@{患者負担額}", "font": { "size": 13, "bold": true }, "format": "#,##0", "align": { "horizontal": "right" }, "color": "#1C4E79" },
+    { "id": "b_yen",         "section": "Body",   "x": 136, "y": 5,  "width": 6,   "height": 6,  "text": "¥", "font": { "size": 11, "bold": true }, "color": "#1C4E79" },
+    { "id": "b_instruct_lbl","section": "Body",   "x": 0,   "y": 14, "width": 30,  "height": 6,  "text": "服薬指示",       "font": { "size": 9 }, "color": "#888888" },
+    { "id": "b_instruct",    "section": "Body",   "x": 0,   "y": 21, "width": 180, "height": 16, "binding": "@{服薬指示}", "font": { "size": 10 }, "border": { "top": { "width": 0.3, "color": "#CCCCCC", "style": "solid" }, "bottom": { "width": 0.3, "color": "#CCCCCC", "style": "solid" }, "left": { "width": 0.3, "color": "#CCCCCC", "style": "solid" }, "right": { "width": 0.3, "color": "#CCCCCC", "style": "solid" } } },
+    { "id": "f_notice",      "section": "Footer", "x": 0,   "y": 2,  "width": 180, "height": 6,  "text": "※ ご不明な点は薬剤師にお申し付けください。", "font": { "size": 8 }, "align": { "horizontal": "center" }, "color": "#666666" },
+    { "id": "f_page",        "section": "Footer", "x": 0,   "y": 10, "width": 180, "height": 6,  "font": { "size": 8 }, "color": "#AAAAAA", "align": { "horizontal": "center" }, "text": "- 1 -" }
+  ],
+  "repeaters": [
+    {
+      "id": "rep_drugs",
+      "dataSource": "処方薬",
+      "area": { "x": 0, "y": 40, "width": 180 },
+      "rowHeight": { "mode": "fixed", "value": 9 },
+      "zebraColor": "#F7F9FC",
+      "columnHeader": {
+        "height": 8,
+        "backgroundColor": "#334155",
+        "color": "#FFFFFF",
+        "fontSize": 9,
+        "cells": [
+          { "id": "h_drug",   "offsetX": 0,   "width": 70, "text": "薬品名" },
+          { "id": "h_qty",    "offsetX": 70,  "width": 25, "text": "数量", "align": { "horizontal": "right" } },
+          { "id": "h_unit2",  "offsetX": 95,  "width": 20, "text": "単位" },
+          { "id": "h_days",   "offsetX": 115, "width": 25, "text": "日数", "align": { "horizontal": "right" } },
+          { "id": "h_dosage", "offsetX": 140, "width": 40, "text": "用法" }
+        ]
+      },
+      "columns": [
+        { "id": "c_drug",   "offsetX": 0,   "width": 70, "binding": "薬品名",  "fontSize": 10 },
+        { "id": "c_qty",    "offsetX": 70,  "width": 25, "binding": "数量",    "fontSize": 10, "align": { "horizontal": "right" } },
+        { "id": "c_unit2",  "offsetX": 95,  "width": 20, "binding": "単位",    "fontSize": 9,  "color": "#666666" },
+        { "id": "c_days",   "offsetX": 115, "width": 25, "binding": "日数",    "fontSize": 10, "align": { "horizontal": "right" } },
+        { "id": "c_dosage", "offsetX": 140, "width": 40, "binding": "用法",    "fontSize": 9,  "color": "#444444" }
+      ]
+    }
+  ],
+  "elements": [
+    { "id": "bc_rx", "type": "barcode", "section": "Body", "x": 0, "y": 4, "width": 60, "height": 12,
+      "barcodeType": "Code128", "binding": "@{処方箋番号}", "barcodeCheckDigit": false, "barcodeAddStartStop": false }
+  ]
+}
