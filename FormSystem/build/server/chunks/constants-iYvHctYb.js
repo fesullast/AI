@@ -1,0 +1,13 @@
+const HYDRATION_START = "[";
+const HYDRATION_START_ELSE = "[!";
+const HYDRATION_START_FAILED = "[?";
+const HYDRATION_END = "]";
+const HYDRATION_ERROR = {};
+const ELEMENT_IS_NAMESPACED = 1;
+const ELEMENT_PRESERVE_ATTRIBUTE_CASE = 1 << 1;
+const ELEMENT_IS_INPUT = 1 << 2;
+const UNINITIALIZED = Symbol("uninitialized");
+const FILENAME = Symbol("filename");
+
+export { ELEMENT_PRESERVE_ATTRIBUTE_CASE as E, FILENAME as F, HYDRATION_START as H, UNINITIALIZED as U, HYDRATION_END as a, HYDRATION_START_FAILED as b, ELEMENT_IS_INPUT as c, ELEMENT_IS_NAMESPACED as d, HYDRATION_START_ELSE as e, HYDRATION_ERROR as f };
+//# sourceMappingURL=constants-iYvHctYb.js.map

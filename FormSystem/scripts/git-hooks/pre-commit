@@ -1,0 +1,15 @@
+#!/bin/sh
+#
+# フォーム定義の型定義と zod スキーマの乖離をコミット前に検出する。
+# 乖離があるとフォーム設定が保存時に黙って失われるため、コミットを中止する。
+#
+# 有効化（リポジトリごとに一度だけ実行）:
+#   git config core.hooksPath scripts/git-hooks
+#
+# 一時的に回避したい場合: git commit --no-verify
+
+if ! node scripts/check-schema-coverage.mjs; then
+  echo ""
+  echo "コミットを中止しました。src/lib/server/services/form.ts にスキーマ宣言を追加してください。"
+  exit 1
+fi

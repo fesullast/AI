@@ -1,0 +1,28 @@
+# FormSystem systemd unit ファイル（テンプレート）
+#
+# service.sh install を実行すると自動生成されます。
+# 手動でインストールする場合:
+#   1. このファイルを /etc/systemd/system/form-system.service にコピー
+#   2. WorkingDirectory / User / PORT を環境に合わせて編集
+#   3. sudo systemctl daemon-reload
+#   4. sudo systemctl enable --now form-system
+
+[Unit]
+Description=FormSystem Web Application
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_USER
+WorkingDirectory=/opt/form-system
+ExecStart=/usr/bin/node build
+Restart=always
+RestartSec=5
+StandardOutput=append:/opt/form-system/logs/service-stdout.log
+StandardError=append:/opt/form-system/logs/service-stderr.log
+EnvironmentFile=/opt/form-system/.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+
+[Install]
+WantedBy=multi-user.target

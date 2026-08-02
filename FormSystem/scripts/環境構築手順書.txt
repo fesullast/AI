@@ -1,0 +1,163 @@
+================================================================================
+  WEBフォーム生成システム  環境構築手順書
+================================================================================
+
+【前提条件】
+  ・Node.js 22.5 以上（node:sqlite が必要）
+      https://nodejs.org/ から LTS 版をインストール
+  ・インストール確認: node --version  →  v22.x.x 以上であること
+
+================================================================================
+  Windows 環境
+================================================================================
+
+■ 初回セットアップ
+  scripts\windows\setup.bat をダブルクリック
+  （以下を自動実行）
+    1. Node.js バージョン確認
+    2. npm パッケージインストール
+    3. .env 作成（SESSION_SECRET 自動生成）
+    4. data\ ディレクトリ作成
+    5. DB マイグレーション生成
+    6. 初期管理者ユーザー作成
+
+■ サーバー起動（手動）
+  scripts\windows\start.bat をダブルクリック
+  起動モードを選択:
+    [1] 開発モード    npm run dev（ホットリロード）
+    [2] 本番モード    リビルド + 起動
+    [3] 本番高速起動  既存ビルドをそのまま起動
+
+■ サービス登録（Windows サービスとして自動起動）
+  scripts\windows\service.bat をダブルクリック → [1] Install
+  ※ 管理者権限が必要。nssm.exe を自動ダウンロードします。
+
+■ タスクスケジューラー登録（別の自動起動方法）
+  scripts\windows\register-startup.bat をダブルクリック
+  OS 起動 30 秒後に自動起動するタスクを登録します。
+
+■ サービス停止
+  scripts\windows\stop.bat  または  service.bat → [4] Stop
+
+■ バックアップ作成
+  scripts\windows\create-backup.bat    フルバックアップ（ZIP）
+  scripts\windows\create-release.bat  リリース用パッケージ（ZIP）
+
+================================================================================
+  Linux 環境
+================================================================================
+
+■ 初回セットアップ
+  chmod +x scripts/linux/*.sh
+  ./scripts/linux/setup.sh
+  （以下を自動実行）
+    1. Node.js バージョン確認
+    2. npm パッケージインストール
+    3. .env 作成（SESSION_SECRET 自動生成）
+    4. data/ ディレクトリ作成
+    5. DB マイグレーション生成
+    6. 初期管理者ユーザー作成
+
+■ サーバー起動（手動）
+  ./scripts/linux/start.sh
+  起動モードを選択:
+    [1] 開発モード    npm run dev（ホットリロード）
+    [2] 本番モード    リビルド + 起動
+    [3] 本番高速起動  既存ビルドをそのまま起動
+
+■ systemd サービス登録（自動起動）
+  sudo ./scripts/linux/service.sh install
+  ※ root 権限が必要。.env の PORT / ORIGIN を自動検出して unit ファイルを生成します。
+
+  その他のサービス操作:
+    sudo ./scripts/linux/service.sh start
+    sudo ./scripts/linux/service.sh stop
+    sudo ./scripts/linux/service.sh restart
+    sudo ./scripts/linux/service.sh status
+    sudo ./scripts/linux/service.sh uninstall
+
+■ バックアップ作成
+  ./scripts/linux/create-backup.sh    フルバックアップ（tar.gz）
+  ./scripts/linux/create-release.sh  リリース用パッケージ（tar.gz）
+
+================================================================================
+  共通（Windows / Linux 共通）
+================================================================================
+
+■ 開発コマンド
+  npm run dev          開発サーバー起動（ポート 5173）
+  npm run build        本番ビルド
+  npm run check        型チェック
+  npm start            本番サーバー起動（scripts/start.js 経由）
+
+■ DB 操作
+  npm run db:generate  スキーマ変更をマイグレーションファイルに出力
+  npm run db:migrate   未適用のマイグレーションを DB に適用
+  npm run db:studio    ブラウザで DB の中身を確認（開発用）
+
+■ ユーザー管理
+  npm run seed -- <ユーザーID>          管理者ユーザー追加
+  npm run reset-password -- <ユーザーID>  パスワードリセット
+
+■ .env 主要設定
+  SESSION_SECRET=<ランダム文字列>    セッション署名キー（必須・自動生成済み）
+  PORT=3000                         サーバーポート番号
+  ORIGIN=http://<ホスト>:<ポート>   CSRF チェック用オリジン
+  DATABASE_URL=./data/app.db        DB ファイルパス（省略時は上記）
+  ADMIN_ALLOWED_IPS=192.168.1.0/24  管理画面のIPアドレス制限（省略時は全許可）
+
+================================================================================
+  ファイル構成
+================================================================================
+
+  scripts/
+  ├── 環境構築手順書.txt     本ファイル
+  ├── start.js              本番サーバー起動（npm start から呼び出し）
+  ├── seed.ts               初期ユーザー作成
+  ├── reset-password.ts     パスワードリセット
+  ├── check-db.ts           DB 疎通確認
+  ├── windows/              Windows 用スクリプト
+  │   ├── setup.bat / setup.ps1
+  │   ├── start.bat / start.ps1
+  │   ├── service.bat / service.ps1
+  │   ├── stop.bat
+  │   ├── register-startup.bat / register-startup.ps1
+  │   ├── create-backup.bat / create-backup.ps1
+  │   └── create-release.bat / create-release.ps1
+  └── linux/                Linux 用スクリプト
+      ├── setup.sh
+      ├── start.sh
+      ├── service.sh
+      ├── create-backup.sh
+      ├── create-release.sh
+      └── systemd/
+          └── form-system.service   手動インストール用テンプレート
+
+================================================================================
+  トラブルシューティング
+================================================================================
+
+■ node:sqlite エラー（node --version が v22 未満）
+  Node.js 22.5 以上をインストールしてください。
+  https://nodejs.org/
+
+■ npm install 失敗
+  - ネットワーク接続を確認してください。
+  - プロキシ環境: npm config set proxy http://<プロキシ>:<ポート>
+  - node_modules が同梱済みの場合は npm install 不要です。
+
+■ DB マイグレーション失敗
+  手動実行してエラー詳細を確認:
+    npm run db:generate
+    npm run db:migrate
+
+■ ポートが使用中
+  .env の PORT を変更して再起動してください。
+
+■ ログイン画面が表示されない
+  - ORIGIN が正しく設定されているか確認してください。
+  - ファイアウォールで PORT が許可されているか確認してください。
+    Windows: service.bat install で自動設定されます。
+    Linux:   sudo ufw allow <PORT>/tcp
+
+================================================================================

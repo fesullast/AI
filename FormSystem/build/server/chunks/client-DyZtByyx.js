@@ -1,0 +1,42 @@
+import { l as writable } from './root-j2cc80_f.js';
+import { n as noop } from './index2-BKG4lILL.js';
+
+function create_updated_store() {
+  const { set, subscribe } = writable(false);
+  {
+    return {
+      subscribe,
+      // eslint-disable-next-line @typescript-eslint/require-await
+      check: async () => false
+    };
+  }
+}
+const is_legacy = noop.toString().includes("$$") || /function \w+\(\) \{\}/.test(noop.toString());
+const placeholder_url = "a:";
+if (is_legacy) {
+  ({
+    url: new URL(placeholder_url)
+  });
+}
+const stores = {
+  updated: /* @__PURE__ */ create_updated_store()
+};
+function goto(url, opts = {}) {
+  {
+    throw new Error("Cannot call goto(...) on the server");
+  }
+}
+{
+  const console_warn = console.warn;
+  console.warn = function warn(...args) {
+    if (args.length === 1 && /<(Layout|Page|Error)(_[\w$]+)?> was created (with unknown|without expected) prop '(data|form)'/.test(
+      args[0]
+    )) {
+      return;
+    }
+    console_warn(...args);
+  };
+}
+
+export { goto as g, stores as s };
+//# sourceMappingURL=client-DyZtByyx.js.map

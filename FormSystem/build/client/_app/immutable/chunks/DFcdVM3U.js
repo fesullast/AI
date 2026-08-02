@@ -1,0 +1,1 @@
+import{b9 as l,P as m,F as g,S as n,ba as $}from"./C8a7iX3V.js";import{c as y}from"./D-mFa2Pa.js";function j(t,i,f,o,s,_){l(i,()=>{var e;var r=!1,u=(e=m)==null?void 0:e[g];n(()=>{if(!r){var[c,v]=y(f);if(!v){var p=o(),a=!1,b=n(()=>{a||c[p]});if(a=!0,b.deps===null){var d=`${u}:${s}:${_}`;$(t,d),r=!0}}}})})}export{j as v};

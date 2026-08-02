@@ -1,0 +1,10 @@
+{
+  "name": "better-sqlite3",
+  "version": "11.5.0",
+  "description": "node:sqlite polyfill with better-sqlite3 compatible API (ESM)",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  }
+}

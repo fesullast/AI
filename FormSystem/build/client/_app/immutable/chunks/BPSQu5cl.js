@@ -1,0 +1,1 @@
+import{D as s,H as a,N as c,O as p,P as _}from"./C8a7iX3V.js";import{p as u}from"./D3gbHNWe.js";import{B as f}from"./DJzH-U0d.js";function d(r,e,...t){var i=new f(r);s(()=>{const n=e()??null;n==null&&c(),i.ensure(n,n&&(o=>n(o,...t)))},a)}function w(r,e){const t=(i,...n)=>{var o=_;p(r);try{return e(i,...n)}finally{p(o)}};return u(t),t}export{d as s,w};

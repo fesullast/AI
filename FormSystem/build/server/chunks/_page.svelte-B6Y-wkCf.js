@@ -1,0 +1,211 @@
+import { au as attr, ay as stringify, an as escape_html, at as ensure_array_like, av as attr_class, aA as bind_props } from './index2-BKG4lILL.js';
+import { p as push_element, a as pop_element } from './dev-DmLGXt1v.js';
+import { F as FILENAME } from './constants-iYvHctYb.js';
+
+_page[FILENAME] = "src/routes/(admin)/forms/[id]/api-docs/+page.svelte";
+function _page($$renderer, $$props) {
+  $$renderer.component(
+    ($$renderer2) => {
+      let data = $$props["data"];
+      const methodClass = (m) => m === "GET" ? "badge-info" : m === "POST" ? "badge-success" : "badge-warning";
+      $$renderer2.push(`<div class="page">`);
+      push_element($$renderer2, "div", 8, 0);
+      $$renderer2.push(`<div class="mb-4">`);
+      push_element($$renderer2, "div", 9, 2);
+      $$renderer2.push(`<a${attr("href", `/forms/${stringify(data.form.id)}`)} class="text-sm text-gray-500 hover:underline">`);
+      push_element($$renderer2, "a", 10, 4);
+      $$renderer2.push(`← ${escape_html(data.form.title)}</a>`);
+      pop_element();
+      $$renderer2.push(`</div>`);
+      pop_element();
+      $$renderer2.push(` <h1 class="text-2xl font-bold mb-2">`);
+      push_element($$renderer2, "h1", 12, 2);
+      $$renderer2.push(`フォームAPIドキュメント</h1>`);
+      pop_element();
+      $$renderer2.push(` <p class="text-gray-500 mb-6">`);
+      push_element($$renderer2, "p", 13, 2);
+      $$renderer2.push(`このフォームのREST APIリファレンスです。ベースURL: <code class="bg-base-200 px-2 py-0.5 rounded">`);
+      push_element($$renderer2, "code", 13, 64);
+      $$renderer2.push(`${escape_html(data.baseUrl)}</code>`);
+      pop_element();
+      $$renderer2.push(`</p>`);
+      pop_element();
+      $$renderer2.push(` <div class="mb-6">`);
+      push_element($$renderer2, "div", 15, 2);
+      $$renderer2.push(`<h2 class="text-lg font-bold mb-3">`);
+      push_element($$renderer2, "h2", 16, 4);
+      $$renderer2.push(`フィールド一覧</h2>`);
+      pop_element();
+      $$renderer2.push(` <div class="card bg-base-100 shadow">`);
+      push_element($$renderer2, "div", 17, 4);
+      $$renderer2.push(`<div class="card-body p-0">`);
+      push_element($$renderer2, "div", 18, 6);
+      $$renderer2.push(`<table class="table table-sm w-full">`);
+      push_element($$renderer2, "table", 19, 8);
+      $$renderer2.push(`<thead>`);
+      push_element($$renderer2, "thead", 20, 10);
+      $$renderer2.push(`<tr>`);
+      push_element($$renderer2, "tr", 20, 17);
+      $$renderer2.push(`<th>`);
+      push_element($$renderer2, "th", 20, 21);
+      $$renderer2.push(`フィールド名</th>`);
+      pop_element();
+      $$renderer2.push(`<th>`);
+      push_element($$renderer2, "th", 20, 36);
+      $$renderer2.push(`型</th>`);
+      pop_element();
+      $$renderer2.push(`<th>`);
+      push_element($$renderer2, "th", 20, 46);
+      $$renderer2.push(`ラベル</th>`);
+      pop_element();
+      $$renderer2.push(`<th>`);
+      push_element($$renderer2, "th", 20, 58);
+      $$renderer2.push(`必須</th>`);
+      pop_element();
+      $$renderer2.push(`</tr>`);
+      pop_element();
+      $$renderer2.push(`</thead>`);
+      pop_element();
+      $$renderer2.push(`<tbody>`);
+      push_element($$renderer2, "tbody", 21, 10);
+      $$renderer2.push(`<!--[-->`);
+      const each_array = ensure_array_like(data.fields);
+      for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+        let f = each_array[$$index];
+        $$renderer2.push(`<tr>`);
+        push_element($$renderer2, "tr", 23, 14);
+        $$renderer2.push(`<td>`);
+        push_element($$renderer2, "td", 24, 16);
+        $$renderer2.push(`<code class="text-sm">`);
+        push_element($$renderer2, "code", 24, 20);
+        $$renderer2.push(`${escape_html(f.name)}</code>`);
+        pop_element();
+        $$renderer2.push(`</td>`);
+        pop_element();
+        $$renderer2.push(`<td>`);
+        push_element($$renderer2, "td", 25, 16);
+        $$renderer2.push(`<span class="badge badge-ghost badge-sm">`);
+        push_element($$renderer2, "span", 25, 20);
+        $$renderer2.push(`${escape_html(f.type)}</span>`);
+        pop_element();
+        $$renderer2.push(`</td>`);
+        pop_element();
+        $$renderer2.push(`<td class="text-sm">`);
+        push_element($$renderer2, "td", 26, 16);
+        $$renderer2.push(`${escape_html(f.label)}</td>`);
+        pop_element();
+        $$renderer2.push(`<td>`);
+        push_element($$renderer2, "td", 27, 16);
+        $$renderer2.push(`${escape_html(f.required ? "✓" : "")}</td>`);
+        pop_element();
+        $$renderer2.push(`</tr>`);
+        pop_element();
+      }
+      $$renderer2.push(`<!--]--></tbody>`);
+      pop_element();
+      $$renderer2.push(`</table>`);
+      pop_element();
+      $$renderer2.push(`</div>`);
+      pop_element();
+      $$renderer2.push(`</div>`);
+      pop_element();
+      $$renderer2.push(`</div>`);
+      pop_element();
+      $$renderer2.push(` <div class="space-y-4">`);
+      push_element($$renderer2, "div", 36, 2);
+      $$renderer2.push(`<h2 class="text-lg font-bold">`);
+      push_element($$renderer2, "h2", 37, 4);
+      $$renderer2.push(`エンドポイント</h2>`);
+      pop_element();
+      $$renderer2.push(` <!--[-->`);
+      const each_array_1 = ensure_array_like(data.endpoints);
+      for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {
+        let ep = each_array_1[$$index_1];
+        $$renderer2.push(`<div class="card bg-base-100 shadow">`);
+        push_element($$renderer2, "div", 39, 6);
+        $$renderer2.push(`<div class="card-body">`);
+        push_element($$renderer2, "div", 40, 8);
+        $$renderer2.push(`<div class="flex items-center gap-2 mb-2">`);
+        push_element($$renderer2, "div", 41, 10);
+        $$renderer2.push(`<span${attr_class(`badge ${stringify(methodClass(ep.method))}`)}>`);
+        push_element($$renderer2, "span", 42, 12);
+        $$renderer2.push(`${escape_html(ep.method)}</span>`);
+        pop_element();
+        $$renderer2.push(` <code class="text-sm font-bold">`);
+        push_element($$renderer2, "code", 43, 12);
+        $$renderer2.push(`${escape_html(ep.path)}</code>`);
+        pop_element();
+        $$renderer2.push(`</div>`);
+        pop_element();
+        $$renderer2.push(` <p class="text-sm text-gray-600 mb-3">`);
+        push_element($$renderer2, "p", 45, 10);
+        $$renderer2.push(`${escape_html(ep.description)}</p>`);
+        pop_element();
+        $$renderer2.push(` `);
+        if (ep.body) {
+          $$renderer2.push("<!--[0-->");
+          $$renderer2.push(`<div class="mb-2">`);
+          push_element($$renderer2, "div", 48, 12);
+          $$renderer2.push(`<p class="text-xs font-bold mb-1">`);
+          push_element($$renderer2, "p", 49, 14);
+          $$renderer2.push(`Request Body</p>`);
+          pop_element();
+          $$renderer2.push(` <pre class="bg-base-200 p-3 rounded text-xs overflow-x-auto">`);
+          push_element($$renderer2, "pre", 50, 14);
+          $$renderer2.push(`${escape_html(JSON.stringify(ep.body, null, 2))}</pre>`);
+          pop_element();
+          $$renderer2.push(`</div>`);
+          pop_element();
+        } else {
+          $$renderer2.push("<!--[-1-->");
+        }
+        $$renderer2.push(`<!--]--> `);
+        if (ep.headers) {
+          $$renderer2.push("<!--[0-->");
+          $$renderer2.push(`<div class="mb-2">`);
+          push_element($$renderer2, "div", 55, 12);
+          $$renderer2.push(`<p class="text-xs font-bold mb-1">`);
+          push_element($$renderer2, "p", 56, 14);
+          $$renderer2.push(`Headers</p>`);
+          pop_element();
+          $$renderer2.push(` <pre class="bg-base-200 p-3 rounded text-xs">`);
+          push_element($$renderer2, "pre", 57, 14);
+          $$renderer2.push(`${escape_html(JSON.stringify(ep.headers, null, 2))}</pre>`);
+          pop_element();
+          $$renderer2.push(`</div>`);
+          pop_element();
+        } else {
+          $$renderer2.push("<!--[-1-->");
+        }
+        $$renderer2.push(`<!--]--> <div>`);
+        push_element($$renderer2, "div", 61, 10);
+        $$renderer2.push(`<p class="text-xs font-bold mb-1">`);
+        push_element($$renderer2, "p", 62, 12);
+        $$renderer2.push(`Response</p>`);
+        pop_element();
+        $$renderer2.push(` <pre class="bg-base-200 p-3 rounded text-xs overflow-x-auto">`);
+        push_element($$renderer2, "pre", 63, 12);
+        $$renderer2.push(`${escape_html(JSON.stringify(ep.response, null, 2))}</pre>`);
+        pop_element();
+        $$renderer2.push(`</div>`);
+        pop_element();
+        $$renderer2.push(`</div>`);
+        pop_element();
+        $$renderer2.push(`</div>`);
+        pop_element();
+      }
+      $$renderer2.push(`<!--]--></div>`);
+      pop_element();
+      $$renderer2.push(`</div>`);
+      pop_element();
+      bind_props($$props, { data });
+    },
+    _page
+  );
+}
+_page.render = function() {
+  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
+};
+
+export { _page as default };
+//# sourceMappingURL=_page.svelte-B6Y-wkCf.js.map
