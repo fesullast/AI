@@ -1,1 +1,0 @@
-import{j as a}from"./index-Claw01t_.js";function i({variant:t="primary",small:n=!1,className:o,...s}){const r=[`btn-${t}`,n?"btn-sm":"",o].filter(Boolean).join(" ");return a.jsx("button",{className:r,...s})}export{i as B};
